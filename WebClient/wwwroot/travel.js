@@ -9,6 +9,19 @@ function el(tag, text, className) {
   return node;
 }
 
+function button(text, action) {
+  const node = el('button', text, 'button outline');
+  node.type = 'button';
+  node.addEventListener('click', () => run(action));
+  return node;
+}
+
+function field(text, control) {
+  const label = el('label', text);
+  label.append(control);
+  return label;
+}
+
 class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -86,6 +99,7 @@ function setSession(user, token) {
   get('identity').hidden = !user;
   get('open-auth').hidden = Boolean(user);
   get('sign-out').hidden = !user;
+  document.querySelectorAll('[data-traveler]').forEach(node => { node.hidden = user?.role !== 'Traveler'; });
 }
 
 const authForm = get('auth-form');
@@ -139,7 +153,180 @@ get('sign-out').addEventListener('click', () => run(async () => {
   try { await api('auth/logout', { method: 'POST' }); }
   catch (error) { if (error.status !== 401) throw error; }
   setSession(null, null);
+  resetPlanner();
+  get('trip-list').replaceChildren();
+  clearDetail();
+  await show('catalog');
   notice('Вы вышли из аккаунта.');
+}));
+
+const tripForm = get('trip-form');
+const formattedDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeZone: 'UTC' });
+const displayDate = date => formattedDate.format(new Date(date + 'T00:00:00Z'));
+let currentQuote = null;
+let sessionGeneration = 0;
+
+async function show(page) {
+  for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.id !== page;
+  for (const item of document.querySelectorAll('[data-page]')) {
+    item.classList.toggle('active', item.dataset.page === page);
+    if (item.dataset.page === page) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  }
+  if (page === 'catalog') await loadCatalog();
+  if (page === 'planner' && !get('stops').children.length) {
+    await loadCatalog();
+    addStop();
+  }
+  if (page === 'history') await loadHistory();
+}
+
+function clearQuote() {
+  currentQuote = null;
+  get('quote').textContent = '';
+  get('save-trip').disabled = true;
+}
+
+function resetPlanner() {
+  sessionGeneration++;
+  clearQuote();
+  tripForm.reset();
+  get('stops').replaceChildren();
+}
+
+function addStop() {
+  const list = get('stops');
+  if (list.children.length >= 30) return notice('В маршрут можно добавить до 30 остановок.', true);
+  const row = el('div', undefined, 'fields stop');
+  const country = el('select');
+  const place = el('select');
+  const arrival = el('input');
+  const days = el('input');
+  country.required = place.required = arrival.required = days.required = true;
+  country.name = 'countryId';
+  place.name = 'placeId';
+  arrival.name = 'arrivalDate';
+  arrival.type = 'date';
+  arrival.value = tripForm.elements.startDate.value;
+  days.name = 'days';
+  days.type = 'number';
+  days.min = '1';
+  days.max = '366';
+  days.value = '1';
+  country.append(new Option('Выберите страну', ''), ...state.countries.map(item => new Option(item.countryName, item.countryId)));
+  function refreshPlaces() {
+    const available = state.places.filter(item => item.countryId === Number(country.value));
+    place.replaceChildren(new Option('Выберите место', ''), ...available.map(item => new Option(item.placeName, item.placeId)));
+    clearQuote();
+  }
+  country.addEventListener('change', refreshPlaces);
+  refreshPlaces();
+  row.append(field('Страна', country), field('Место', place), field('Дата прибытия', arrival), field('Дней', days),
+    button('Убрать', () => {
+      row.remove();
+      if (!list.children.length) addStop();
+      clearQuote();
+    }));
+  list.append(row);
+}
+
+function tripInput() {
+  const fields = tripForm.elements;
+  return {
+    startDate: fields.startDate.value,
+    endDate: fields.endDate.value,
+    plannedBudget: Number(fields.plannedBudget.value),
+    stops: Array.from(get('stops').children, row => {
+      const read = name => row.querySelector('[name="' + name + '"]').value;
+      return { countryId: Number(read('countryId')), placeId: Number(read('placeId')),
+        arrivalDate: read('arrivalDate'), days: Number(read('days')) };
+    })
+  };
+}
+
+function clearDetail() {
+  get('trip-detail').replaceChildren();
+  get('trip-detail').hidden = true;
+}
+
+async function loadHistory() {
+  const generation = sessionGeneration;
+  const trips = await api('trips');
+  if (generation !== sessionGeneration) return;
+  const list = get('trip-list');
+  list.replaceChildren();
+  clearDetail();
+  if (!trips.length) list.append(el('p', 'Сохранённых поездок пока нет.', 'muted'));
+  for (const trip of trips) {
+    const card = el('article', undefined, 'card trip-card');
+    const info = el('div');
+    const labels = trip.stops.map(stop => stop.countryName);
+    info.append(el('h3', [...new Set(labels)].join(' → ')), el('p', displayDate(trip.startDate) + ' — ' + displayDate(trip.endDate)));
+    card.append(info, el('strong', money.format(trip.totalCost)), button('Открыть маршрут', () => openTrip(trip.id)));
+    list.append(card);
+  }
+}
+
+async function openTrip(id) {
+  const generation = sessionGeneration;
+  const trip = await api('trips/' + id);
+  if (generation !== sessionGeneration) return;
+  const detail = get('trip-detail');
+  const route = el('ol', undefined, 'route-items');
+  for (const stop of trip.stops) {
+    const line = [stop.countryName, stop.placeName, displayDate(stop.arrivalDate), stop.days + ' дн.', money.format(stop.cost)];
+    route.append(el('li', line.join(' · ')));
+  }
+  detail.replaceChildren(el('h2', 'Маршрут'), el('p', 'Плановый бюджет ' + money.format(trip.plannedBudget)),
+    el('strong', 'Стоимость ' + money.format(trip.totalCost)), route);
+  detail.hidden = false;
+}
+
+for (const item of document.querySelectorAll('[data-page]'))
+  item.addEventListener('click', () => run(() => show(item.dataset.page)));
+get('add-stop').addEventListener('click', () => addStop());
+tripForm.addEventListener('input', event => {
+  if (event.target.name === 'startDate') {
+    const first = get('stops').querySelector('[name="arrivalDate"]');
+    if (first && !first.value) first.value = event.target.value;
+  }
+  clearQuote();
+});
+tripForm.addEventListener('submit', event => {
+  event.preventDefault();
+  run(async () => {
+    if (!get('stops').children.length) return;
+    clearQuote();
+    const data = tripInput();
+    const snapshot = JSON.stringify(data);
+    const generation = sessionGeneration;
+    const submit = get('get-quote');
+    submit.disabled = true;
+    try {
+      const result = await api('trips/quote', { method: 'POST', data });
+      if (generation !== sessionGeneration || snapshot !== JSON.stringify(tripInput())) return;
+      currentQuote = snapshot;
+      get('quote').textContent = 'Стоимость ' + money.format(result.totalCost);
+      get('save-trip').disabled = false;
+    } finally { submit.disabled = false; }
+  });
+});
+get('save-trip').addEventListener('click', () => run(async () => {
+  if (!currentQuote || !tripForm.reportValidity()) return;
+  const save = get('save-trip');
+  save.disabled = true;
+  const generation = sessionGeneration;
+  let trip;
+  try { trip = await api('trips', { method: 'POST', data: JSON.parse(currentQuote) }); }
+  catch (error) {
+    if (generation === sessionGeneration && currentQuote) save.disabled = false;
+    throw error;
+  }
+  if (generation !== sessionGeneration) return;
+  resetPlanner();
+  await show('history');
+  await openTrip(trip.id);
+  notice('Маршрут сохранён.');
 }));
 
 async function init() {

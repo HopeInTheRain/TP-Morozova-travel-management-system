@@ -1,6 +1,21 @@
 # TP-Morozova-travel-management-system
 Information system "Travel" — курсовой проект по дисциплине «Технологии программирования».
 
+## Веб-интерфейс
+
+После настройки баз и миграций, описанных ниже, запустите четыре проекта в отдельных терминалах из корня решения.
+
+```powershell
+dotnet run --project TravelManagement.csproj --launch-profile http
+dotnet run --project AuthService/AuthService.csproj --launch-profile http
+dotnet run --project TripService/TripService.csproj --launch-profile http
+dotnet run --project WebClient/WebClient.csproj --launch-profile http
+```
+
+Откройте `http://localhost:5024`. Гостю доступны каталог и поиск. После регистрации и входа путешественник может рассчитать и сохранить маршрут, затем открыть его в разделе «Мои поездки». Для планирования в справочнике должна быть хотя бы одна страна с местом.
+
+`WebClient` отдаёт страницы и передаёт запросы по HTTP сервисам. У него нет собственной базы данных. При необходимости адреса сервисов задаются через `Services:Catalog`, `Services:Auth` и `Services:Trips` в настройках WebClient.
+
 ## Сервис справочника
 
 Первый сервис запускается из существующего проекта `TravelManagement.csproj`. Он управляет таблицами `Countries` и `Places` в MySQL через `ApplicationDbContext` и Pomelo. Используйте существующий секрет `ConnectionStrings:DefaultConnection` или переменную окружения `ConnectionStrings__DefaultConnection`. Версию сервера можно задать в `Catalog:MySqlVersion`. По умолчанию используется MySQL 8.0.

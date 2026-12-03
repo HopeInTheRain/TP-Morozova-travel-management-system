@@ -13,6 +13,8 @@
       <a class="brand" href="/">Путешествия<span>.</span></a>
       <nav aria-label="Основная навигация">
         <button type="button" class="active" data-page="catalog" aria-current="page">Каталог</button>
+        <button type="button" data-page="planner" data-traveler hidden>Новая поездка</button>
+        <button type="button" data-page="history" data-traveler hidden>Мои поездки</button>
       </nav>
       <div class="account">
         <span id="identity" hidden></span>
@@ -33,6 +35,29 @@
         <label>Поиск <input id="catalog-search" type="search" placeholder="Страна или место"></label>
       </div>
       <div id="country-cards" class="cards" aria-live="polite"></div>
+    </section>
+    <section id="planner" data-panel hidden>
+      <div class="section-bar"><h1>Новая поездка</h1></div>
+      <form class="card panel" id="trip-form">
+        <div class="fields">
+          <label>Начало <input type="date" name="startDate" required></label>
+          <label>Окончание <input type="date" name="endDate" required></label>
+          <label>Плановый бюджет, ₽ <input type="number" min="0" max="1000000000" step="0.01" value="0" name="plannedBudget" required></label>
+        </div>
+        <h2>Остановки маршрута</h2>
+        <div id="stops" class="stack"></div>
+        <div><button type="button" class="button outline" id="add-stop">Добавить остановку</button></div>
+        <div class="actions">
+          <button type="submit" class="button" id="get-quote">Рассчитать стоимость</button>
+          <button type="button" class="button outline" id="save-trip" disabled>Сохранить маршрут</button>
+          <output id="quote" role="status"></output>
+        </div>
+      </form>
+    </section>
+    <section id="history" data-panel hidden>
+      <div class="section-bar"><h1>Мои поездки</h1></div>
+      <div class="stack" id="trip-list" aria-live="polite"></div>
+      <section id="trip-detail" class="card panel" hidden></section>
     </section>
   </main>
   <dialog id="auth-dialog" aria-labelledby="auth-title">

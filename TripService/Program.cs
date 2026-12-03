@@ -27,6 +27,7 @@ var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapTripEndpoints();
+app.MapDirectionReports();
 app.MapGet("/health/live", () => Results.Ok(new { service = "trips", status = "live" }));
 app.MapGet("/health/ready", async (TripDbContext db, CancellationToken cancellationToken) =>
     await db.Database.CanConnectAsync(cancellationToken)

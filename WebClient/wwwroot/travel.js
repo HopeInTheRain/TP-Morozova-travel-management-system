@@ -3,6 +3,8 @@ import { renderJournal } from './trip-journal.js';
 
 import { createCatalogWorkspace } from './catalog-workspace.js';
 
+import { journalToday } from './trip-record-ui.js';
+
 const get = id => document.getElementById(id);
 const state = { token: sessionStorage.getItem('travelToken'), user: null, countries: [], places: [], privatePlaces: [] };
 const money = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' });
@@ -176,7 +178,7 @@ const displayDate = date => formattedDate.format(new Date(date + 'T00:00:00Z'));
 let currentQuote = null;
 let sessionGeneration = 0;
 
-const catalogWorkspace = createCatalogWorkspace({ get, api, el, field, money });
+const catalogWorkspace = createCatalogWorkspace({ get, api, el, field, money, choosePlace });
 
 async function show(page) {
   for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.id !== page;
@@ -191,6 +193,7 @@ async function show(page) {
     const [privatePlaces] = await Promise.all([api('place-suggestions/mine'), loadCatalog()]);
     if (generation !== sessionGeneration) return;
     state.privatePlaces = privatePlaces;
+    renderPersonalPlaces();
     const stops = get('stops');
     if (!stops.children.length) addStop();
     else for (const row of stops.children) refreshPlaceChoices(row, true);
@@ -210,6 +213,7 @@ function clearQuote() {
 function resetPlanner() {
   sessionGeneration++;
   state.privatePlaces = [];
+  renderPersonalPlaces();
   clearQuote();
   tripForm.reset();
   get('stops').replaceChildren();
@@ -266,6 +270,42 @@ function refreshPlaceChoices(row, preserve = false) {
   if (Array.from(place.options).some(option => option.value === selected)) place.value = selected;
 }
 
+function renderPersonalPlaces() {
+  const shortcuts = get('personal-place-shortcuts');
+  shortcuts.replaceChildren();
+  const publicIds = new Set(state.places.map(place => place.placeId));
+  const items = state.privatePlaces.filter(item => item.countryId && !publicIds.has(item.publishedPlaceId));
+  shortcuts.hidden = items.length === 0;
+  for (const item of items) {
+    shortcuts.append(button(item.placeName + ' · ' + item.countryName, () => choosePlace(item)));
+  }
+}
+
+async function choosePlace(item) {
+  if (get('planner').hidden) await show('planner');
+  if (!state.countries.some(country => country.countryId === item.countryId))
+    throw new Error('Этой страны больше нет в справочнике.');
+  const stops = get('stops');
+  const existing = Array.from(stops.children);
+  const publicPlace = state.places.find(place => place.placeId === item.publishedPlaceId && place.countryId === item.countryId);
+  const value = publicPlace ? String(publicPlace.placeId) : 'mine:' + item.id;
+  let row = existing.find(stop => stop.querySelector('[name="placeId"]').value === value)
+    ?? existing.find(stop => !stop.querySelector('[name="placeId"]').value);
+  if (!row) {
+    if (existing.length >= 30) throw new Error('В маршрут можно добавить до 30 остановок.');
+    addStop();
+    row = stops.lastElementChild;
+  }
+  row.querySelector('[name="countryId"]').value = item.countryId;
+  refreshPlaceChoices(row);
+  const select = row.querySelector('[name="placeId"]');
+  if (!Array.from(select.options).some(option => option.value === value))
+    throw new Error('Место сейчас недоступно. Обнови список предложений.');
+  select.value = value;
+  select.focus();
+  clearQuote();
+}
+
 function tripInput() {
   const fields = tripForm.elements;
   return {
@@ -287,6 +327,14 @@ function clearDetail() {
   get('trip-detail').hidden = true;
 }
 
+function statusBadge(trip) {
+  const today = journalToday();
+  const fallback = today < trip.startDate ? 'planned' : today <= trip.endDate ? 'inProgress' : 'completed';
+  const status = trip.status ?? fallback;
+  const labels = { planned: 'Запланирована', inProgress: 'В процессе', completed: 'Завершена' };
+  return el('span', labels[status] ?? labels[fallback], 'trip-status ' + status);
+}
+
 async function loadHistory() {
   const generation = sessionGeneration;
   const trips = await api('trips');
@@ -300,7 +348,7 @@ async function loadHistory() {
     const info = el('div');
     const labels = trip.stops.map(stop => stop.countryName);
     info.append(el('h3', [...new Set(labels)].join(' → ')), el('p', displayDate(trip.startDate) + ' — ' + displayDate(trip.endDate)));
-    card.append(info, el('strong', money.format(trip.totalCost)), button('Открыть маршрут', () => openTrip(trip.id)));
+    card.append(info, statusBadge(trip), el('strong', money.format(trip.totalCost)), button('Открыть маршрут', () => openTrip(trip.id)));
     list.append(card);
   }
 }
@@ -315,7 +363,7 @@ async function openTrip(id) {
     const line = [stop.countryName, stop.placeName, displayDate(stop.arrivalDate), stop.days + ' дн.', money.format(stop.cost)];
     route.append(el('li', line.join(' · ')));
   }
-  detail.replaceChildren(el('h2', 'Маршрут'), el('p', 'Плановый бюджет ' + money.format(trip.plannedBudget)),
+  detail.replaceChildren(el('h2', 'Маршрут'), statusBadge(trip), el('p', 'Плановый бюджет ' + money.format(trip.plannedBudget)),
     el('strong', 'Стоимость ' + money.format(trip.totalCost)), route);
   detail.hidden = false;
   void renderExpenses(detail, trip, { api, el, field, money, displayDate });

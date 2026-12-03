@@ -2,7 +2,7 @@ import { recordInput, recordPanel } from './trip-record-ui.js';
 
 import { renderDirectionReport } from './direction-report.js';
 
-export function createCatalogWorkspace({ get, api, el, field, money }) {
+export function createCatalogWorkspace({ get, api, el, field, money, choosePlace }) {
   const admin = get('admin-content');
   const suggestions = get('suggestions-content');
   const statuses = { Pending: 'На проверке', Approved: 'Одобрено', Rejected: 'Отклонено' };
@@ -66,8 +66,8 @@ export function createCatalogWorkspace({ get, api, el, field, money }) {
 
   async function openAdmin() {
     admin.replaceChildren();
-    const catalog = recordPanel(admin, 'Страны и места', el);
     const moderation = recordPanel(admin, 'Заявки на новые места', el);
+    const catalog = recordPanel(admin, 'Страны и места', el);
     renderDirectionReport(admin, { api, el, field });
     const editor = el('div', undefined, 'panel');
     const list = el('div', undefined, 'stack');
@@ -153,7 +153,8 @@ export function createCatalogWorkspace({ get, api, el, field, money }) {
         card.append(actions(approve, reject));
         return card;
       });
-      moderation.body.replaceChildren(...(rows.length ? rows : [el('p', 'Заявок на проверку пока нет.')]));
+      const refresh = moderation.button('Обновить заявки', loadPending);
+      moderation.body.replaceChildren(actions(refresh), ...(rows.length ? rows : [el('p', 'Заявок на проверку пока нет.')]));
     }
 
     await Promise.all([catalog.run(loadCatalog), moderation.run(loadPending)]);
@@ -175,6 +176,7 @@ export function createCatalogWorkspace({ get, api, el, field, money }) {
       const rows = items.map(item => {
         const card = suggestionCard(item);
         card.append(el('strong', statuses[item.status] ?? item.status));
+        if (item.countryId != null) card.append(actions(history.button('В маршрут', () => choosePlace(item))));
         return card;
       });
       history.body.replaceChildren(...(rows.length ? rows : [el('p', 'Предложений пока нет.')]));

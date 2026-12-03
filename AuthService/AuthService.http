@@ -1,0 +1,25 @@
+@base = http://localhost:5051
+
+### Ready
+GET {{base}}/health/ready
+
+### Register a traveler
+POST {{base}}/api/auth/register
+Content-Type: application/json
+
+{"login":"demo","password":"DemoPass123"}
+
+### Sign in
+# @name login
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{"login":"demo","password":"DemoPass123"}
+
+### Check a session
+GET {{base}}/api/auth/session
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Sign out
+POST {{base}}/api/auth/logout
+Authorization: Bearer {{login.response.body.$.token}}

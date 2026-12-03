@@ -4,7 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <DefaultItemExcludes>$(DefaultItemExcludes);AuthService/**;TripService/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);AuthService/**;TripService/**;WebClient/**</DefaultItemExcludes>
     <UserSecretsId>044d6d28-dfab-4e3f-a618-a5210afd6a77</UserSecretsId>
   </PropertyGroup>
 

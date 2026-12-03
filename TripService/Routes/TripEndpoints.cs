@@ -14,6 +14,7 @@ public static class TripEndpoints
         trips.MapGet("", History);
         trips.MapGet("/{id:int}", Find);
         trips.MapTripExpenses();
+        trips.MapTripJournal();
     }
 
     private static async Task<IResult> Quote(TripInput input, RoutePricing pricing, CancellationToken cancellationToken)

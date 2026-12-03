@@ -74,3 +74,21 @@ dotnet run --project TripService/TripService.csproj --launch-profile http
 Миграция `AddTripExpenses` добавляет расходы и пять категорий в базу поездок. Применяется той же командой `dotnet ef database update` для TripService. Путешественник получает категории через `GET /api/trips/expense-categories`, а в своей поездке может просматривать, добавлять, редактировать и удалять расходы через `/api/trips/{tripId}/expenses`.
 
 Дата расхода должна попадать в даты поездки и не может быть позже текущей даты по Москве. Остаток бюджета равен плановому бюджету в рублях минус рублёвые расходы. Остальные валюты отображаются отдельными итогами без конвертации. Отрицательный остаток показывает перерасход. Ответы после добавления, изменения и удаления содержат обновлённый бюджет.
+
+### Документы и впечатления
+
+Миграция `AddTripJournal` добавляет таблицы `Documents` и `Impressions` в базу TripService. Она применяется командой `dotnet ef database update` для TripService. Файлы до 5 МБ хранятся в MySQL. Все запросы требуют токен путешественника, и доступ к записям есть только у владельца поездки.
+
+| Запрос | Что делает |
+|---|---|
+| `GET /api/trips/{tripId}/documents` | Список документов |
+| `POST /api/trips/{tripId}/documents` | Загрузка документа. Поля формы `title`, `documentType`, `file` |
+| `GET /api/trips/{tripId}/documents/{id}/download` | Скачивание документа |
+| `DELETE /api/trips/{tripId}/documents/{id}` | Удаление документа |
+| `GET /api/trips/{tripId}/impressions` | Список впечатлений |
+| `POST /api/trips/{tripId}/impressions` | Добавление заметки, фото JPEG или PNG. Поля формы `comment`, `photo` |
+| `PUT /api/trips/{tripId}/impressions/{id}` | Изменение текста заметки. JSON с полем `comment` |
+| `GET /api/trips/{tripId}/impressions/{id}/photo` | Скачивание фотографии |
+| `DELETE /api/trips/{tripId}/impressions/{id}` | Удаление впечатления |
+
+Загрузка отправляется как `multipart/form-data`. Документы можно прикреплять к запланированной поездке. Впечатления можно добавлять, когда дата окончания уже прошла по московскому времени.

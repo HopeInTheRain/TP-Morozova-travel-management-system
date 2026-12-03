@@ -4,6 +4,8 @@
 @placeId = 1
 @tripId = 1
 @expenseDate = 2027-07-01
+@documentId = 1
+@impressionId = 1
 
 ### Проверка подключения к MySQL
 GET {{base}}/health/ready
@@ -64,3 +66,22 @@ Content-Type: application/json
   "expenseDate": "{{expenseDate}}",
   "comment": "Билет"
 }
+
+### Документы поездки
+GET {{base}}/api/trips/{{tripId}}/documents
+Authorization: Bearer {{travelerToken}}
+
+### Скачать документ. Укажите его ID
+GET {{base}}/api/trips/{{tripId}}/documents/{{documentId}}/download
+Authorization: Bearer {{travelerToken}}
+
+### Впечатления по поездке
+GET {{base}}/api/trips/{{tripId}}/impressions
+Authorization: Bearer {{travelerToken}}
+
+### Изменить заметку. Укажите ID впечатления
+PUT {{base}}/api/trips/{{tripId}}/impressions/{{impressionId}}
+Authorization: Bearer {{travelerToken}}
+Content-Type: application/json
+
+{"comment":"Новая заметка о поездке"}

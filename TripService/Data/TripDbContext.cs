@@ -7,6 +7,8 @@ public sealed class TripDbContext(DbContextOptions<TripDbContext> options) : DbC
     public DbSet<Trip> Trips => Set<Trip>();
     public DbSet<TripExpense> Expenses => Set<TripExpense>();
     public DbSet<ExpenseCategory> ExpenseCategories => Set<ExpenseCategory>();
+    public DbSet<TripDocument> Documents => Set<TripDocument>();
+    public DbSet<TripImpression> Impressions => Set<TripImpression>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -39,5 +41,20 @@ public sealed class TripDbContext(DbContextOptions<TripDbContext> options) : DbC
             new ExpenseCategory { Id = 3, Name = "Питание" },
             new ExpenseCategory { Id = 4, Name = "Экскурсии" },
             new ExpenseCategory { Id = 5, Name = "Прочее" });
+
+        var documents = model.Entity<TripDocument>();
+        documents.HasIndex(document => new { document.TripId, document.Id });
+        documents.Property(document => document.Title).HasMaxLength(200);
+        documents.Property(document => document.DocumentType).HasMaxLength(80);
+        documents.Property(document => document.FileName).HasMaxLength(255);
+        documents.Property(document => document.Content).HasColumnType("mediumblob");
+        documents.HasOne<Trip>().WithMany().HasForeignKey(document => document.TripId).OnDelete(DeleteBehavior.Cascade);
+
+        var impressions = model.Entity<TripImpression>();
+        impressions.HasIndex(impression => new { impression.TripId, impression.Id });
+        impressions.Property(impression => impression.Comment).HasMaxLength(4000);
+        impressions.Property(impression => impression.PhotoFileName).HasMaxLength(255);
+        impressions.Property(impression => impression.Photo).HasColumnType("mediumblob");
+        impressions.HasOne<Trip>().WithMany().HasForeignKey(impression => impression.TripId).OnDelete(DeleteBehavior.Cascade);
     }
 }

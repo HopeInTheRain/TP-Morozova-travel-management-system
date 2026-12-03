@@ -16,6 +16,8 @@ dotnet run --project WebClient/WebClient.csproj --launch-profile http
 
 `WebClient` отдаёт страницы и передаёт запросы по HTTP сервисам. У него нет собственной базы данных. При необходимости адреса сервисов задаются через `Services:Catalog`, `Services:Auth` и `Services:Trips` в настройках WebClient.
 
+В подробностях сохранённой поездки доступны расходы, остаток бюджета, документы и впечатления. Можно прикрепить документ или скачать его из списка. Заметки и фотографии добавляются после завершения поездки. Файлы ограничены 5 МБ.
+
 ## Сервис справочника
 
 Первый сервис запускается из существующего проекта `TravelManagement.csproj`. Он управляет таблицами `Countries` и `Places` в MySQL через `ApplicationDbContext` и Pomelo. Используйте существующий секрет `ConnectionStrings:DefaultConnection` или переменную окружения `ConnectionStrings__DefaultConnection`. Версию сервера можно задать в `Catalog:MySqlVersion`. По умолчанию используется MySQL 8.0.

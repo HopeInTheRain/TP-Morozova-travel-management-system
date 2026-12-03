@@ -1,4 +1,5 @@
 import { renderExpenses } from './trip-expenses.js';
+import { renderJournal } from './trip-journal.js';
 
 const get = id => document.getElementById(id);
 const state = { token: sessionStorage.getItem('travelToken'), user: null, countries: [], places: [] };
@@ -31,11 +32,13 @@ class ApiError extends Error {
   }
 }
 
-async function api(path, { method = 'GET', data } = {}) {
+async function api(path, { method = 'GET', data, download = false } = {}) {
   const headers = {};
   if (state.token) headers.Authorization = 'Bearer ' + state.token;
-  if (data !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch('/api/' + path, { method, headers, body: JSON.stringify(data) });
+  const multipart = data instanceof FormData;
+  if (data !== undefined && !multipart) headers['Content-Type'] = 'application/json';
+  const response = await fetch('/api/' + path, { method, headers, body: multipart ? data : JSON.stringify(data) });
+  if (response.ok && download) return response.blob();
   const contentType = response.headers.get('Content-Type') || '';
   const payload = response.status === 204 ? null : contentType.includes('json') ? await response.json() : await response.text();
   if (response.ok) return payload;
@@ -283,6 +286,7 @@ async function openTrip(id) {
     el('strong', 'Стоимость ' + money.format(trip.totalCost)), route);
   detail.hidden = false;
   void renderExpenses(detail, trip, { api, el, field, money, displayDate });
+  renderJournal(detail, trip, { api, el, field });
 }
 
 for (const item of document.querySelectorAll('[data-page]'))

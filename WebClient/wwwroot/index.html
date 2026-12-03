@@ -15,6 +15,8 @@
         <button type="button" class="active" data-page="catalog" aria-current="page">Каталог</button>
         <button type="button" data-page="planner" data-traveler hidden>Новая поездка</button>
         <button type="button" data-page="history" data-traveler hidden>Мои поездки</button>
+        <button type="button" data-page="suggestions" data-traveler hidden>Предложить место</button>
+        <button type="button" data-page="admin" data-admin hidden>Управление</button>
       </nav>
       <div class="account">
         <span id="identity" hidden></span>
@@ -58,6 +60,14 @@
       <div class="section-bar"><h1>Мои поездки</h1></div>
       <div class="stack" id="trip-list" aria-live="polite"></div>
       <section id="trip-detail" class="card panel" hidden></section>
+    </section>
+    <section id="suggestions" data-panel hidden>
+      <div class="section-bar"><h1>Предложить место</h1></div>
+      <div class="card panel" id="suggestions-content"></div>
+    </section>
+    <section id="admin" data-panel hidden>
+      <div class="section-bar"><h1>Управление</h1></div>
+      <div class="card panel" id="admin-content"></div>
     </section>
   </main>
   <dialog id="auth-dialog" aria-labelledby="auth-title">

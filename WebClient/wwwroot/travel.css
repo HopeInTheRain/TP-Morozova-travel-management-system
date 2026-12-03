@@ -70,3 +70,7 @@ dialog .section-bar { margin: 0; align-items: center; }
 .trip-records textarea { min-width: 0; max-width: 100%; padding: 8px; font: inherit; border: 1px solid #aebfb7; border-radius: 8px; }
 .trip-records input[type=file] { max-width: 100%; }
 .trip-records p.error { color: #8d2922; }
+
+.report-table { border-collapse: collapse; width: min(100%, 560px); text-align: left; }
+.report-table th, .report-table td { border-bottom: 1px solid var(--line); padding: 8px; }
+.report-table thead { background: var(--paper); }

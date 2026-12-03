@@ -1,4 +1,4 @@
-import { journalToday, recordInput, recordPanel } from './trip-record-ui.js';
+import { journalToday, recordInput, recordPanel, saveDownload } from './trip-record-ui.js';
 
 const fileLimit = 5 * 1024 * 1024;
 
@@ -123,12 +123,7 @@ export function renderJournal(target, trip, { api, el, field }) {
 
   async function download(path, name) {
     const blob = await api(path, { download: true });
-    const url = URL.createObjectURL(blob);
-    const link = el('a');
-    link.href = url;
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveDownload(blob, name);
   }
 }
 

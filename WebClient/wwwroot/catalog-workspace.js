@@ -1,5 +1,7 @@
 import { recordInput, recordPanel } from './trip-record-ui.js';
 
+import { renderDirectionReport } from './direction-report.js';
+
 export function createCatalogWorkspace({ get, api, el, field, money }) {
   const admin = get('admin-content');
   const suggestions = get('suggestions-content');
@@ -66,6 +68,7 @@ export function createCatalogWorkspace({ get, api, el, field, money }) {
     admin.replaceChildren();
     const catalog = recordPanel(admin, 'Страны и места', el);
     const moderation = recordPanel(admin, 'Заявки на новые места', el);
+    renderDirectionReport(admin, { api, el, field });
     const editor = el('div', undefined, 'panel');
     const list = el('div', undefined, 'stack');
     catalog.body.append(editor, list);

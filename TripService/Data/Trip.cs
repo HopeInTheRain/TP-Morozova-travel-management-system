@@ -18,7 +18,8 @@ public sealed class TripStop
     public int Order { get; set; }
     public int CountryId { get; set; }
     public string CountryName { get; set; } = "";
-    public int PlaceId { get; set; }
+    public int? PlaceId { get; set; }
+    public int? SuggestionId { get; set; }
     public string PlaceName { get; set; } = "";
     public DateOnly ArrivalDate { get; set; }
     public int Days { get; set; }

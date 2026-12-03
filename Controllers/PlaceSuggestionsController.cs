@@ -50,6 +50,16 @@ public sealed class PlaceSuggestionsController(ApplicationDbContext db) : Contro
         return suggestions.Select(ToView).ToArray();
     }
 
+    [HttpGet("mine/{id:int}")]
+    [Authorize(Roles = "Traveler")]
+    public async Task<ActionResult<SuggestionView>> FindMine(int id, CancellationToken cancellationToken)
+    {
+        var suggestion = await db.PlaceSuggestions.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.AuthorId == AuthorId && item.Id == id && item.CountryId != null, cancellationToken);
+        if (suggestion is null) return NotFound();
+        return ToView(suggestion);
+    }
+
     [HttpGet("pending")]
     [Authorize(Roles = "Administrator")]
     public async Task<SuggestionView[]> Pending(CancellationToken cancellationToken)

@@ -1,3 +1,4 @@
+import { retryGet } from './retry-get.mjs';
 import { renderExpenses } from './trip-expenses.js';
 import { renderJournal } from './trip-journal.js';
 
@@ -68,9 +69,20 @@ async function run(action) {
 }
 
 async function loadCatalog() {
-  [state.countries, state.places] = await Promise.all([api('CountriesApi'), api('PlacesApi')]);
-  state.countries.sort((left, right) => left.countryName.localeCompare(right.countryName, 'ru'));
-  renderCatalog();
+  const loading = get('catalog-loading');
+  const retry = get('catalog-retry');
+  loading.hidden = false;
+  retry.hidden = true;
+  try {
+    [state.countries, state.places] = await Promise.all([
+      retryGet(() => api('CountriesApi')), retryGet(() => api('PlacesApi'))
+    ]);
+    state.countries.sort((left, right) => left.countryName.localeCompare(right.countryName, 'ru'));
+    renderCatalog();
+  } catch (error) {
+    retry.hidden = false;
+    throw error;
+  } finally { loading.hidden = true; }
 }
 
 function renderCatalog() {
@@ -445,7 +457,7 @@ get('save-trip').addEventListener('click', () => run(async () => {
 async function init() {
   if (state.token) {
     const token = state.token;
-    try { setSession(await api('auth/session'), token); }
+    try { setSession(await retryGet(() => api('auth/session')), token); }
     catch (error) {
       setSession(null, null);
       if (error.status !== 401) notice(error.message, true);
@@ -453,5 +465,7 @@ async function init() {
   }
   await loadCatalog();
 }
+
+get('catalog-retry').addEventListener('click', () => run(loadCatalog));
 
 run(init);

@@ -36,6 +36,8 @@
         <h2>Страны и места</h2>
         <label>Поиск <input id="catalog-search" type="search" placeholder="Страна или место"></label>
       </div>
+      <p id="catalog-loading" role="status" hidden>Загружаем страны и места…</p>
+      <button id="catalog-retry" type="button" class="button outline" hidden>Повторить загрузку</button>
       <div id="country-cards" class="cards" aria-live="polite"></div>
     </section>
     <section id="planner" data-panel hidden>

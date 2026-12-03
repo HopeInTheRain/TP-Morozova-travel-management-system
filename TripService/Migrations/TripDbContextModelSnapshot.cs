@@ -99,6 +99,46 @@ namespace TripService.Migrations
                     b.ToTable("Trips");
                 });
 
+            modelBuilder.Entity("TripService.Data.TripDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("mediumblob");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("TripId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TripId", "Id");
+
+                    b.ToTable("Documents");
+                });
+
             modelBuilder.Entity("TripService.Data.TripExpense", b =>
                 {
                     b.Property<int>("Id")
@@ -137,6 +177,39 @@ namespace TripService.Migrations
                     b.HasIndex("TripId", "ExpenseDate", "Id");
 
                     b.ToTable("Expenses");
+                });
+
+            modelBuilder.Entity("TripService.Data.TripImpression", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("varchar(4000)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<byte[]>("Photo")
+                        .HasColumnType("mediumblob");
+
+                    b.Property<string>("PhotoFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("TripId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TripId", "Id");
+
+                    b.ToTable("Impressions");
                 });
 
             modelBuilder.Entity("TripService.Data.TripStop", b =>
@@ -191,6 +264,15 @@ namespace TripService.Migrations
                     b.ToTable("TripStop");
                 });
 
+            modelBuilder.Entity("TripService.Data.TripDocument", b =>
+                {
+                    b.HasOne("TripService.Data.Trip", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TripService.Data.TripExpense", b =>
                 {
                     b.HasOne("TripService.Data.ExpenseCategory", null)
@@ -199,6 +281,15 @@ namespace TripService.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("TripService.Data.Trip", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TripService.Data.TripImpression", b =>
+                {
                     b.HasOne("TripService.Data.Trip", null)
                         .WithMany()
                         .HasForeignKey("TripId")

@@ -1,3 +1,5 @@
+import { renderExpenses } from './trip-expenses.js';
+
 const get = id => document.getElementById(id);
 const state = { token: sessionStorage.getItem('travelToken'), user: null, countries: [], places: [] };
 const money = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' });
@@ -280,6 +282,7 @@ async function openTrip(id) {
   detail.replaceChildren(el('h2', 'Маршрут'), el('p', 'Плановый бюджет ' + money.format(trip.plannedBudget)),
     el('strong', 'Стоимость ' + money.format(trip.totalCost)), route);
   detail.hidden = false;
+  void renderExpenses(detail, trip, { api, el, field, money, displayDate });
 }
 
 for (const item of document.querySelectorAll('[data-page]'))

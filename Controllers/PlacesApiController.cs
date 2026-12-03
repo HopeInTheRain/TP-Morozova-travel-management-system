@@ -25,7 +25,7 @@ namespace TravelManagement.Controllers
                 .Include(p => p.Country)
                 .ToListAsync();
 
-            return Ok(places);
+            return Ok(places.Select(PlaceResponse.From));
         }
 
         // Получение одного места
@@ -39,32 +39,40 @@ namespace TravelManagement.Controllers
             if (place == null)
                 return NotFound();
 
-            return Ok(place);
+            return Ok(PlaceResponse.From(place));
         }
 
         // Добавление места
         [HttpPost]
-        public async Task<IActionResult> CreatePlace(Place place)
+        public async Task<IActionResult> CreatePlace(PlaceRequest input)
         {
             var country = await _context.Countries
-                .FindAsync(place.CountryId);
+                .FindAsync(input.CountryId);
 
             if (country == null)
                 return BadRequest("Указанная страна не найдена");
 
+            var place = new Place
+            {
+                PlaceName = input.PlaceName,
+                PlaceDescription = input.PlaceDescription,
+                BaseCost = input.BaseCost,
+                CountryId = country.CountryId,
+                Country = country
+            };
             _context.Places.Add(place);
             await _context.SaveChangesAsync();
 
             return CreatedAtAction(
                 nameof(GetPlace),
                 new { id = place.PlaceId },
-                place
+                PlaceResponse.From(place)
             );
         }
 
         // Редактирование места
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdatePlace(int id, Place place)
+        public async Task<IActionResult> UpdatePlace(int id, PlaceRequest place)
         {
             if (id != place.PlaceId)
                 return BadRequest();

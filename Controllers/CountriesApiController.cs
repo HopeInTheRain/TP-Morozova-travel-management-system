@@ -42,13 +42,18 @@ namespace TravelManagement.Controllers
 
         //Добавление страны
         [HttpPost]
-        public async Task<IActionResult> CreateCountry(Country country)
+        public async Task<IActionResult> CreateCountry(CountryRequest input)
         {
+            var country = new Country
+            {
+                CountryName = input.CountryName,
+                CountryDescription = input.CountryDescription
+            };
             _context.Countries.Add(country);
             await _context.SaveChangesAsync();
 
             return CreatedAtAction(
-                nameof(CreateCountry),
+                nameof(GetCountry),
                 new { id = country.CountryId },
                 country
             );
@@ -56,7 +61,7 @@ namespace TravelManagement.Controllers
 
         //Редвктироание страны
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateCountry(int id, Country country)
+        public async Task<IActionResult> UpdateCountry(int id, CountryRequest country)
         {
             if (id != country.CountryId) return BadRequest();
             

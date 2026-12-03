@@ -3,6 +3,8 @@ import { renderJournal } from './trip-journal.js';
 
 import { createCatalogWorkspace } from './catalog-workspace.js';
 
+import { journalToday } from './trip-record-ui.js';
+
 const get = id => document.getElementById(id);
 const state = { token: sessionStorage.getItem('travelToken'), user: null, countries: [], places: [], privatePlaces: [] };
 const money = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' });
@@ -325,6 +327,14 @@ function clearDetail() {
   get('trip-detail').hidden = true;
 }
 
+function statusBadge(trip) {
+  const today = journalToday();
+  const fallback = today < trip.startDate ? 'planned' : today <= trip.endDate ? 'inProgress' : 'completed';
+  const status = trip.status ?? fallback;
+  const labels = { planned: 'Запланирована', inProgress: 'В процессе', completed: 'Завершена' };
+  return el('span', labels[status] ?? labels[fallback], 'trip-status ' + status);
+}
+
 async function loadHistory() {
   const generation = sessionGeneration;
   const trips = await api('trips');
@@ -338,7 +348,7 @@ async function loadHistory() {
     const info = el('div');
     const labels = trip.stops.map(stop => stop.countryName);
     info.append(el('h3', [...new Set(labels)].join(' → ')), el('p', displayDate(trip.startDate) + ' — ' + displayDate(trip.endDate)));
-    card.append(info, el('strong', money.format(trip.totalCost)), button('Открыть маршрут', () => openTrip(trip.id)));
+    card.append(info, statusBadge(trip), el('strong', money.format(trip.totalCost)), button('Открыть маршрут', () => openTrip(trip.id)));
     list.append(card);
   }
 }
@@ -353,7 +363,7 @@ async function openTrip(id) {
     const line = [stop.countryName, stop.placeName, displayDate(stop.arrivalDate), stop.days + ' дн.', money.format(stop.cost)];
     route.append(el('li', line.join(' · ')));
   }
-  detail.replaceChildren(el('h2', 'Маршрут'), el('p', 'Плановый бюджет ' + money.format(trip.plannedBudget)),
+  detail.replaceChildren(el('h2', 'Маршрут'), statusBadge(trip), el('p', 'Плановый бюджет ' + money.format(trip.plannedBudget)),
     el('strong', 'Стоимость ' + money.format(trip.totalCost)), route);
   detail.hidden = false;
   void renderExpenses(detail, trip, { api, el, field, money, displayDate });

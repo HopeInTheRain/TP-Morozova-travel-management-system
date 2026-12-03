@@ -66,9 +66,16 @@ public static class TripEndpoints
     private static IResult Failure(PricingResult result) =>
         Results.Problem(statusCode: result.Status, detail: result.Error);
 
+    private static string TripStatus(Trip trip)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
+        if (today < trip.StartDate) return "planned";
+        return today <= trip.EndDate ? "inProgress" : "completed";
+    }
+
     private static object TripView(Trip trip) => new
     {
-        trip.Id, trip.StartDate, trip.EndDate, trip.PlannedBudget, trip.TotalCost,
+        trip.Id, trip.StartDate, trip.EndDate, trip.PlannedBudget, trip.TotalCost, Status = TripStatus(trip),
         Stops = trip.Stops.OrderBy(stop => stop.Order).Select(StopView)
     };
 

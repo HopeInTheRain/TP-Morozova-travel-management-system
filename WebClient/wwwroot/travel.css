@@ -74,3 +74,7 @@ dialog .section-bar { margin: 0; align-items: center; }
 .report-table { border-collapse: collapse; width: min(100%, 560px); text-align: left; }
 .report-table th, .report-table td { border-bottom: 1px solid var(--line); padding: 8px; }
 .report-table thead { background: var(--paper); }
+
+.trip-status { display: inline-flex; width: fit-content; padding: 4px 9px; border-radius: 6px; background: #e7eefb; color: #233e6d; font-weight: 650; }
+.trip-status.inProgress { background: #fff0cf; color: #663e08; }
+.trip-status.completed { background: #e8f0e9; color: var(--green); }

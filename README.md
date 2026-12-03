@@ -3,7 +3,9 @@ Information system "Travel" — курсовой проект по дисцип�
 
 ## Веб-интерфейс
 
-После настройки баз и миграций, описанных ниже, запустите четыре проекта в отдельных терминалах из корня решения.
+После настройки баз и миграций откройте `TravelManagement.sln` в Visual Studio 2022 (17.11 или новее), выберите **«Путешествия — все сервисы»** рядом с кнопкой запуска и нажмите **F5**. Профиль запускает справочник, авторизацию, поездки и WebClient. Сайт откроется на `http://localhost:5024`.
+
+Если профиль скрыт, включите **Enable Multi-Project Launch Profiles** в **Tools → Options → Environment → Preview Features**. Без Visual Studio можно запустить проекты отдельно, по одной команде в каждом терминале из корня решения.
 
 ```powershell
 dotnet run --project TravelManagement.csproj --launch-profile http

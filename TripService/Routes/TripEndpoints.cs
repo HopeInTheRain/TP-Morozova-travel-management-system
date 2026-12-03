@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using TripService.Data;
@@ -17,19 +18,21 @@ public static class TripEndpoints
         trips.MapTripJournal();
     }
 
-    private static async Task<IResult> Quote(TripInput input, RoutePricing pricing, CancellationToken cancellationToken)
+    private static async Task<IResult> Quote(TripInput input, HttpRequest request, RoutePricing pricing, CancellationToken cancellationToken)
     {
-        var result = await pricing.Calculate(input, cancellationToken);
+        AuthenticationHeaderValue.TryParse(request.Headers.Authorization, out var authorization);
+        var result = await pricing.Calculate(input, authorization, cancellationToken);
         return result.Trip is null ? Failure(result) : Results.Ok(new
         {
             result.Trip.TotalCost, result.Trip.PlannedBudget, Stops = result.Trip.Stops.Select(StopView)
         });
     }
 
-    private static async Task<IResult> Create(TripInput input, ClaimsPrincipal user, RoutePricing pricing,
+    private static async Task<IResult> Create(TripInput input, HttpRequest request, ClaimsPrincipal user, RoutePricing pricing,
         TripDbContext db, CancellationToken cancellationToken)
     {
-        var result = await pricing.Calculate(input, cancellationToken);
+        AuthenticationHeaderValue.TryParse(request.Headers.Authorization, out var authorization);
+        var result = await pricing.Calculate(input, authorization, cancellationToken);
         if (result.Trip is not { } trip) return Failure(result);
         trip.TravelerId = TravelerId(user);
         db.Trips.Add(trip);
@@ -71,7 +74,7 @@ public static class TripEndpoints
 
     private static object StopView(TripStop stop) => new
     {
-        stop.Order, stop.CountryId, stop.CountryName, stop.PlaceId, stop.PlaceName,
+        stop.Order, stop.CountryId, stop.CountryName, stop.PlaceId, stop.SuggestionId, stop.PlaceName,
         stop.ArrivalDate, stop.Days, stop.DailyBaseCost, stop.Cost
     };
 }

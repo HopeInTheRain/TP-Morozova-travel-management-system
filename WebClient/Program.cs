@@ -62,6 +62,14 @@ static async Task Forward(string resource, string? tail, HttpContext context, IH
     try
     {
         using var response = await clients.CreateClient(backend).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        if ((int)response.StatusCode >= 500)
+        {
+            context.Response.StatusCode = (int)response.StatusCode;
+            context.Response.Headers.CacheControl = "no-store";
+            await context.Response.WriteAsJsonAsync(new { detail = "Сервис временно недоступен. Попробуйте ещё раз." }, ct);
+            return;
+        }
+
         context.Response.StatusCode = (int)response.StatusCode;
         if (response.Headers.Location is { IsAbsoluteUri: false } location)
             context.Response.Headers.Location = location.ToString();

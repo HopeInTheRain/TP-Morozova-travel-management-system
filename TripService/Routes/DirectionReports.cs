@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using TripService.Data;
 
@@ -10,6 +12,7 @@ public static class DirectionReports
         var reports = app.MapGroup("/api/reports/directions")
             .RequireAuthorization(policy => policy.RequireRole("Administrator"));
         reports.MapGet("", GetReport);
+        reports.MapGet("/export", Export);
     }
 
     private static async Task<IResult> GetReport(DateOnly from, DateOnly to, TripDbContext db, CancellationToken ct)
@@ -17,6 +20,29 @@ public static class DirectionReports
         if (ValidatePeriod(from, to) is { } error) return error;
         var directions = await ReadDirections(from, to, db, ct);
         return Results.Ok(new { From = from, To = to, Directions = directions });
+    }
+
+    private static async Task<IResult> Export(DateOnly from, DateOnly to, TripDbContext db, CancellationToken ct)
+    {
+        if (ValidatePeriod(from, to) is { } error) return error;
+        var directions = await ReadDirections(from, to, db, ct);
+        var csv = new StringBuilder("\uFEFFСтрана;Поездки\r\n");
+        foreach (var direction in directions)
+        {
+            csv.Append(EscapeCell(direction.CountryName)).Append(';')
+                .Append(direction.TripCount.ToString(CultureInfo.InvariantCulture)).Append("\r\n");
+        }
+
+        return Results.File(Encoding.UTF8.GetBytes(csv.ToString()), "text/csv; charset=utf-8",
+            $"directions-{from:yyyy-MM-dd}-{to:yyyy-MM-dd}.csv");
+    }
+
+    private static string EscapeCell(string value)
+    {
+        if (value.Length > 0 && (value[0] is '\t' or '\r' or '\n' ||
+            value.TrimStart().FirstOrDefault() is '=' or '+' or '-' or '@'))
+            value = "'" + value;
+        return "\"" + value.Replace("\"", "\"\"") + "\"";
     }
 
     private static IResult? ValidatePeriod(DateOnly from, DateOnly to) =>

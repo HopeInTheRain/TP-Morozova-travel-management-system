@@ -4,7 +4,7 @@ import { renderJournal } from './trip-journal.js';
 import { createCatalogWorkspace } from './catalog-workspace.js';
 
 const get = id => document.getElementById(id);
-const state = { token: sessionStorage.getItem('travelToken'), user: null, countries: [], places: [] };
+const state = { token: sessionStorage.getItem('travelToken'), user: null, countries: [], places: [], privatePlaces: [] };
 const money = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' });
 
 function el(tag, text, className) {
@@ -67,6 +67,7 @@ async function run(action) {
 
 async function loadCatalog() {
   [state.countries, state.places] = await Promise.all([api('CountriesApi'), api('PlacesApi')]);
+  state.countries.sort((left, right) => left.countryName.localeCompare(right.countryName, 'ru'));
   renderCatalog();
 }
 
@@ -185,9 +186,15 @@ async function show(page) {
     else item.removeAttribute('aria-current');
   }
   if (page === 'catalog') await loadCatalog();
-  if (page === 'planner' && !get('stops').children.length) {
-    await loadCatalog();
-    addStop();
+  if (page === 'planner') {
+    const generation = sessionGeneration;
+    const [privatePlaces] = await Promise.all([api('place-suggestions/mine'), loadCatalog()]);
+    if (generation !== sessionGeneration) return;
+    state.privatePlaces = privatePlaces;
+    const stops = get('stops');
+    if (!stops.children.length) addStop();
+    else for (const row of stops.children) refreshPlaceChoices(row, true);
+    clearQuote();
   }
   if (page === 'history') await loadHistory();
   if (page === 'suggestions' && state.user?.role === 'Traveler') await catalogWorkspace.openSuggestions();
@@ -202,6 +209,7 @@ function clearQuote() {
 
 function resetPlanner() {
   sessionGeneration++;
+  state.privatePlaces = [];
   clearQuote();
   tripForm.reset();
   get('stops').replaceChildren();
@@ -227,13 +235,10 @@ function addStop() {
   days.max = '366';
   days.value = '1';
   country.append(new Option('Выберите страну', ''), ...state.countries.map(item => new Option(item.countryName, item.countryId)));
-  function refreshPlaces() {
-    const available = state.places.filter(item => item.countryId === Number(country.value));
-    place.replaceChildren(new Option('Выберите место', ''), ...available.map(item => new Option(item.placeName, item.placeId)));
+  country.addEventListener('change', () => {
+    refreshPlaceChoices(row);
     clearQuote();
-  }
-  country.addEventListener('change', refreshPlaces);
-  refreshPlaces();
+  });
   row.append(field('Страна', country), field('Место', place), field('Дата прибытия', arrival), field('Дней', days),
     button('Убрать', () => {
       row.remove();
@@ -241,6 +246,24 @@ function addStop() {
       clearQuote();
     }));
   list.append(row);
+  refreshPlaceChoices(row);
+}
+
+function refreshPlaceChoices(row, preserve = false) {
+  const countryId = Number(row.querySelector('[name="countryId"]').value);
+  const place = row.querySelector('[name="placeId"]');
+  let selected = preserve ? place.value : '';
+  const common = state.places.filter(item => item.countryId === countryId);
+  const personal = state.privatePlaces.filter(item => item.countryId === countryId);
+  const publishedIds = new Set(common.map(item => item.placeId));
+  const published = personal.find(item => 'mine:' + item.id === selected && publishedIds.has(item.publishedPlaceId));
+  if (published) selected = String(published.publishedPlaceId);
+  const visiblePersonal = personal.filter(item => !publishedIds.has(item.publishedPlaceId));
+  place.replaceChildren(new Option('Выберите место', ''),
+    ...common.map(item => new Option(item.placeName, item.placeId)),
+    ...visiblePersonal.map(item => new Option(item.placeName + (
+      item.status === 'Pending' ? ' (личное, на проверке)' : ' (личное)'), 'mine:' + item.id)));
+  if (Array.from(place.options).some(option => option.value === selected)) place.value = selected;
 }
 
 function tripInput() {
@@ -251,7 +274,9 @@ function tripInput() {
     plannedBudget: Number(fields.plannedBudget.value),
     stops: Array.from(get('stops').children, row => {
       const read = name => row.querySelector('[name="' + name + '"]').value;
-      return { countryId: Number(read('countryId')), placeId: Number(read('placeId')),
+      const selected = read('placeId');
+      const reference = selected.startsWith('mine:') ? { suggestionId: Number(selected.slice(5)) } : { placeId: Number(selected) };
+      return { countryId: Number(read('countryId')), ...reference,
         arrivalDate: read('arrivalDate'), days: Number(read('days')) };
     })
   };

@@ -3,6 +3,7 @@
 @countryId = 1
 @placeId = 1
 @tripId = 1
+@expenseDate = 2027-07-01
 
 ### Проверка подключения к MySQL
 GET {{base}}/health/ready
@@ -42,3 +43,24 @@ Authorization: Bearer {{travelerToken}}
 ### Поездка по ID
 GET {{base}}/api/trips/{{tripId}}
 Authorization: Bearer {{travelerToken}}
+
+### Категории расходов
+GET {{base}}/api/trips/expense-categories
+Authorization: Bearer {{travelerToken}}
+
+### Расходы и бюджет
+GET {{base}}/api/trips/{{tripId}}/expenses
+Authorization: Bearer {{travelerToken}}
+
+### Добавление расхода. Укажите дату внутри поездки, не позже сегодняшней
+POST {{base}}/api/trips/{{tripId}}/expenses
+Authorization: Bearer {{travelerToken}}
+Content-Type: application/json
+
+{
+  "categoryId": 1,
+  "amount": 125.25,
+  "currency": "RUB",
+  "expenseDate": "{{expenseDate}}",
+  "comment": "Билет"
+}

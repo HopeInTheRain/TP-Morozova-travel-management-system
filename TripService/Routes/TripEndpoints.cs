@@ -13,6 +13,7 @@ public static class TripEndpoints
         trips.MapPost("", Create);
         trips.MapGet("", History);
         trips.MapGet("/{id:int}", Find);
+        trips.MapTripExpenses();
     }
 
     private static async Task<IResult> Quote(TripInput input, RoutePricing pricing, CancellationToken cancellationToken)
@@ -37,19 +38,23 @@ public static class TripEndpoints
 
     private static async Task<IResult> History(ClaimsPrincipal user, TripDbContext db, CancellationToken cancellationToken)
     {
-        var trips = await OwnedTrips(user, db).OrderByDescending(trip => trip.StartDate)
+        var trips = await OwnedTrips(user, db).Include(trip => trip.Stops).OrderByDescending(trip => trip.StartDate)
             .ThenByDescending(trip => trip.Id).ToListAsync(cancellationToken);
         return Results.Ok(trips.Select(TripView));
     }
 
     private static async Task<IResult> Find(int id, ClaimsPrincipal user, TripDbContext db, CancellationToken cancellationToken)
     {
-        var trip = await OwnedTrips(user, db).SingleOrDefaultAsync(trip => trip.Id == id, cancellationToken);
+        var trip = await OwnedTrips(user, db).Include(trip => trip.Stops)
+            .SingleOrDefaultAsync(trip => trip.Id == id, cancellationToken);
         return trip is null ? Results.NotFound() : Results.Ok(TripView(trip));
     }
 
-    private static IQueryable<Trip> OwnedTrips(ClaimsPrincipal user, TripDbContext db) =>
-        db.Trips.AsNoTracking().Where(trip => trip.TravelerId == TravelerId(user)).Include(trip => trip.Stops);
+    internal static IQueryable<Trip> OwnedTrips(ClaimsPrincipal user, TripDbContext db)
+    {
+        int travelerId = TravelerId(user);
+        return db.Trips.AsNoTracking().Where(trip => trip.TravelerId == travelerId);
+    }
 
     private static int TravelerId(ClaimsPrincipal user) => int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!,
         System.Globalization.CultureInfo.InvariantCulture);

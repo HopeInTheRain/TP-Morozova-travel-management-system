@@ -207,6 +207,7 @@ async function show(page) {
 function clearQuote() {
   currentQuote = null;
   get('quote').textContent = '';
+  get('quote-error').hidden = true;
   get('save-trip').disabled = true;
 }
 
@@ -247,10 +248,28 @@ function addStop() {
     button('Убрать', () => {
       row.remove();
       if (!list.children.length) addStop();
+      else syncArrivalDates();
       clearQuote();
     }));
   list.append(row);
   refreshPlaceChoices(row);
+  syncArrivalDates();
+}
+
+function syncArrivalDates() {
+  let next = tripForm.elements.startDate.value;
+  for (const row of get('stops').children) {
+    const arrival = row.querySelector('[name="arrivalDate"]');
+    if (!row.dataset.manualArrival) arrival.value = next;
+    const days = Number(row.querySelector('[name="days"]').value);
+    if (!arrival.value || !Number.isInteger(days) || days < 1 || days > 366) {
+      next = '';
+      continue;
+    }
+    const following = new Date(Date.parse(arrival.value + 'T00:00:00Z') + days * 86_400_000);
+    next = Number.isNaN(following.getTime()) || following.getUTCFullYear() > 9999
+      ? '' : following.toISOString().slice(0, 10);
+  }
 }
 
 function refreshPlaceChoices(row, preserve = false) {
@@ -374,10 +393,12 @@ for (const item of document.querySelectorAll('[data-page]'))
   item.addEventListener('click', () => run(() => show(item.dataset.page)));
 get('add-stop').addEventListener('click', () => addStop());
 tripForm.addEventListener('input', event => {
-  if (event.target.name === 'startDate') {
-    const first = get('stops').querySelector('[name="arrivalDate"]');
-    if (first && !first.value) first.value = event.target.value;
+  if (event.target.name === 'arrivalDate') {
+    const row = event.target.closest('.stop');
+    if (event.target.value) row.dataset.manualArrival = 'true';
+    else delete row.dataset.manualArrival;
   }
+  if (['startDate', 'days', 'arrivalDate'].includes(event.target.name)) syncArrivalDates();
   clearQuote();
 });
 tripForm.addEventListener('submit', event => {
@@ -396,6 +417,10 @@ tripForm.addEventListener('submit', event => {
       currentQuote = snapshot;
       get('quote').textContent = 'Стоимость ' + money.format(result.totalCost);
       get('save-trip').disabled = false;
+    } catch (error) {
+      if (generation !== sessionGeneration || snapshot !== JSON.stringify(tripInput())) return;
+      get('quote-error').textContent = error.message;
+      get('quote-error').hidden = false;
     } finally { submit.disabled = false; }
   });
 });

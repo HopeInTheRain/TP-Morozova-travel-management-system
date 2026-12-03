@@ -59,3 +59,14 @@ dialog .section-bar { margin: 0; align-items: center; }
   .topbar-inner { gap: 10px; padding-block: 10px; }
   .topbar-inner nav { order: 3; width: 100%; }
 }
+
+.trip-records { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 15px; }
+.trip-records form { display: grid; gap: 10px; }
+.record-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.record-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 9px; border-bottom: 1px solid var(--line); }
+.record-list li > span { flex: 1 1 210px; overflow-wrap: anywhere; }
+.record-summary { display: flex; flex-wrap: wrap; gap: 9px; }
+.record-summary > * { background: #e8f0e9; padding: 5px 9px; border-radius: 6px; }
+.trip-records textarea { min-width: 0; max-width: 100%; padding: 8px; font: inherit; border: 1px solid #aebfb7; border-radius: 8px; }
+.trip-records input[type=file] { max-width: 100%; }
+.trip-records p.error { color: #8d2922; }

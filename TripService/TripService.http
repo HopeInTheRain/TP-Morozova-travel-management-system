@@ -6,6 +6,9 @@
 @expenseDate = 2027-07-01
 @documentId = 1
 @impressionId = 1
+@adminToken = replace-with-admin-token
+@reportFrom = 2027-07-01
+@reportTo = 2027-07-31
 
 ### Проверка подключения к MySQL
 GET {{base}}/health/ready
@@ -85,3 +88,11 @@ Authorization: Bearer {{travelerToken}}
 Content-Type: application/json
 
 {"comment":"Новая заметка о поездке"}
+
+### Популярные направления. Токен администратора
+GET {{base}}/api/reports/directions?from={{reportFrom}}&to={{reportTo}}
+Authorization: Bearer {{adminToken}}
+
+### Скачать CSV
+GET {{base}}/api/reports/directions/export?from={{reportFrom}}&to={{reportTo}}
+Authorization: Bearer {{adminToken}}

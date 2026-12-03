@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Путешествия</title>
+  <link rel="stylesheet" href="/travel.css">
+  <script type="module" src="/travel.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">Путешествия<span>.</span></a>
+      <nav aria-label="Основная навигация">
+        <button type="button" class="active" data-page="catalog" aria-current="page">Каталог</button>
+      </nav>
+      <div class="account">
+        <span id="identity" hidden></span>
+        <button type="button" id="open-auth" class="button">Войти</button>
+        <button type="button" id="sign-out" class="button outline" hidden>Выйти</button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="notice" role="status" hidden></p>
+    <section id="catalog" data-panel>
+      <div class="hero">
+        <h1>Куда поедем?</h1>
+        <p>Посмотри страны, места и стоимость посещения.</p>
+      </div>
+      <div class="section-bar">
+        <h2>Страны и места</h2>
+        <label>Поиск <input id="catalog-search" type="search" placeholder="Страна или место"></label>
+      </div>
+      <div id="country-cards" class="cards" aria-live="polite"></div>
+    </section>
+  </main>
+  <dialog id="auth-dialog" aria-labelledby="auth-title">
+    <form id="auth-form">
+      <div class="section-bar">
+        <h2 id="auth-title">Вход</h2>
+        <button type="button" id="close-auth" class="close" aria-label="Закрыть">×</button>
+      </div>
+      <label>Логин <input name="login" maxlength="80" autocomplete="username" required></label>
+      <label>Пароль <input name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required></label>
+      <p id="auth-error" class="error" role="alert" hidden></p>
+      <button type="submit" class="button" id="auth-submit">Войти</button>
+      <button type="button" class="button outline" id="auth-toggle">Создать аккаунт</button>
+    </form>
+  </dialog>
+</body>
+</html>

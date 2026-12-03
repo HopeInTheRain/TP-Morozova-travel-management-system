@@ -1,6 +1,40 @@
 @TravelManagement_HostAddress = http://localhost:5119
+@travelerToken = replace-with-traveler-token
+@adminToken = replace-with-admin-token
+@countryId = 1
+@suggestionId = 1
 
-GET {{TravelManagement_HostAddress}}/weatherforecast/
+### Публичный список стран
+GET {{TravelManagement_HostAddress}}/api/CountriesApi
 Accept: application/json
 
-###
+### Публичный список мест
+GET {{TravelManagement_HostAddress}}/api/PlacesApi
+
+### Предложить место. Используйте ID существующей страны
+POST {{TravelManagement_HostAddress}}/api/place-suggestions
+Authorization: Bearer {{travelerToken}}
+Content-Type: application/json
+
+{
+  "countryId": {{countryId}},
+  "placeName": "Новый музей",
+  "placeDescription": "Музей для посещения",
+  "baseCost": 500
+}
+
+### Мои предложения
+GET {{TravelManagement_HostAddress}}/api/place-suggestions/mine
+Authorization: Bearer {{travelerToken}}
+
+### Очередь администратора
+GET {{TravelManagement_HostAddress}}/api/place-suggestions/pending
+Authorization: Bearer {{adminToken}}
+
+### Одобрить заявку. Укажите её ID
+POST {{TravelManagement_HostAddress}}/api/place-suggestions/{{suggestionId}}/approve
+Authorization: Bearer {{adminToken}}
+
+### Отклонить заявку. Укажите ID другой заявки
+POST {{TravelManagement_HostAddress}}/api/place-suggestions/{{suggestionId}}/reject
+Authorization: Bearer {{adminToken}}

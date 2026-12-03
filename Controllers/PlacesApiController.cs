@@ -1,5 +1,6 @@
 ﻿
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using TravelManagement.Data;
 using TravelManagement.Models;
@@ -44,6 +45,7 @@ namespace TravelManagement.Controllers
 
         // Добавление места
         [HttpPost]
+        [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> CreatePlace(PlaceRequest input)
         {
             var country = await _context.Countries
@@ -72,6 +74,7 @@ namespace TravelManagement.Controllers
 
         // Редактирование места
         [HttpPut("{id}")]
+        [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> UpdatePlace(int id, PlaceRequest place)
         {
             if (id != place.PlaceId)
@@ -101,6 +104,7 @@ namespace TravelManagement.Controllers
 
         // Удаление места
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> DeletePlace(int id)
         {
             var place = await _context.Places.FindAsync(id);

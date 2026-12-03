@@ -22,6 +22,51 @@ namespace TripService.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("TripService.Data.ExpenseCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ExpenseCategories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Транспорт"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Проживание"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Питание"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Экскурсии"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Прочее"
+                        });
+                });
+
             modelBuilder.Entity("TripService.Data.Trip", b =>
                 {
                     b.Property<int>("Id")
@@ -52,6 +97,46 @@ namespace TripService.Migrations
                     b.HasIndex("TravelerId", "StartDate", "Id");
 
                     b.ToTable("Trips");
+                });
+
+            modelBuilder.Entity("TripService.Data.TripExpense", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("char(3)")
+                        .IsFixedLength();
+
+                    b.Property<DateOnly>("ExpenseDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("TripId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("TripId", "ExpenseDate", "Id");
+
+                    b.ToTable("Expenses");
                 });
 
             modelBuilder.Entity("TripService.Data.TripStop", b =>
@@ -104,6 +189,21 @@ namespace TripService.Migrations
                         .IsUnique();
 
                     b.ToTable("TripStop");
+                });
+
+            modelBuilder.Entity("TripService.Data.TripExpense", b =>
+                {
+                    b.HasOne("TripService.Data.ExpenseCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TripService.Data.Trip", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("TripService.Data.TripStop", b =>

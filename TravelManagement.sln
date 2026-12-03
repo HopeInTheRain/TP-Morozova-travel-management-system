@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AuthService", "AuthService\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TripService", "TripService\TripService.csproj", "{E7F34275-934E-4C9F-93FF-8D9131E98A9C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WebClient", "WebClient\WebClient.csproj", "{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -55,6 +57,18 @@ Global
 		{E7F34275-934E-4C9F-93FF-8D9131E98A9C}.Release|x64.Build.0 = Release|Any CPU
 		{E7F34275-934E-4C9F-93FF-8D9131E98A9C}.Release|x86.ActiveCfg = Release|Any CPU
 		{E7F34275-934E-4C9F-93FF-8D9131E98A9C}.Release|x86.Build.0 = Release|Any CPU
+		{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}.Debug|x64.Build.0 = Debug|Any CPU
+		{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}.Debug|x86.Build.0 = Debug|Any CPU
+		{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}.Release|x64.ActiveCfg = Release|Any CPU
+		{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}.Release|x64.Build.0 = Release|Any CPU
+		{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}.Release|x86.ActiveCfg = Release|Any CPU
+		{9FB42BB9-1A97-4B0C-A3BF-E07FFC551523}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

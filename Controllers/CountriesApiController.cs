@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using TravelManagement.Data;
 using TravelManagement.Models;
@@ -42,6 +43,7 @@ namespace TravelManagement.Controllers
 
         //Добавление страны
         [HttpPost]
+        [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> CreateCountry(CountryRequest input)
         {
             var country = new Country
@@ -61,6 +63,7 @@ namespace TravelManagement.Controllers
 
         //Редвктироание страны
         [HttpPut("{id}")]
+        [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> UpdateCountry(int id, CountryRequest country)
         {
             if (id != country.CountryId) return BadRequest();
@@ -80,6 +83,7 @@ namespace TravelManagement.Controllers
 
         //Удаление страны
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> DeleteCountry(int id)
         {
             var country = await _context.Countries.FindAsync(id);

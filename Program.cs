@@ -1,5 +1,8 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 using TravelManagement.Data;
+using TravelManagement.Security;
 
 namespace TravelManagement
 {
@@ -12,7 +15,28 @@ namespace TravelManagement
             builder.Services.AddControllersWithViews();
 
             builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
+            builder.Services.AddSwaggerGen(options =>
+            {
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    Description = "Токен из POST /api/auth/login сервиса авторизации"
+                });
+                options.OperationFilter<ProtectedCatalogOperation>();
+            });
+            builder.Services.AddHttpClient(AuthServiceAuthentication.SchemeName, client =>
+            {
+                client.BaseAddress = new Uri((builder.Configuration["Services:Auth"] ?? "http://localhost:5051").TrimEnd('/') + "/");
+                client.Timeout = TimeSpan.FromSeconds(5);
+            }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false
+            });
+            builder.Services.AddAuthentication(AuthServiceAuthentication.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, AuthServiceAuthentication>(AuthServiceAuthentication.SchemeName, null);
+            builder.Services.AddAuthorization();
 
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
             if (string.IsNullOrWhiteSpace(connectionString))
@@ -36,6 +60,7 @@ namespace TravelManagement
 
             app.UseRouting();
 
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllerRoute(

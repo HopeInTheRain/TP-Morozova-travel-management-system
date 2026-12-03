@@ -1,0 +1,11 @@
+[
+  {
+    "Name": "Путешествия — все сервисы",
+    "Projects": [
+      { "Path": "AuthService\\AuthService.csproj", "Action": "Start", "DebugTarget": "http" },
+      { "Path": "TravelManagement.csproj", "Action": "Start", "DebugTarget": "http" },
+      { "Path": "TripService\\TripService.csproj", "Action": "Start", "DebugTarget": "http" },
+      { "Path": "WebClient\\WebClient.csproj", "Action": "Start", "DebugTarget": "http" }
+    ]
+  }
+]

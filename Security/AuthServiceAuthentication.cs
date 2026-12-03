@@ -8,6 +8,25 @@ using Microsoft.Extensions.Options;
 
 namespace TravelManagement.Security;
 
+public static class AuthServiceClient
+{
+    public static void AddRemoteAuthentication(this WebApplicationBuilder builder)
+    {
+        builder.Services.AddHttpClient(AuthServiceAuthentication.SchemeName, client =>
+        {
+            client.BaseAddress = new Uri((builder.Configuration["Services:Auth"] ?? "http://localhost:5051").TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromSeconds(5);
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false
+        });
+        builder.Services.AddAuthentication(AuthServiceAuthentication.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, AuthServiceAuthentication>(AuthServiceAuthentication.SchemeName, null);
+        builder.Services.AddAuthorization();
+    }
+}
+
 public sealed class AuthServiceAuthentication(
     IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder,
     IHttpClientFactory clients) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)

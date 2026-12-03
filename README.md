@@ -54,3 +54,17 @@ dotnet ef database update --project TravelManagement.csproj --startup-project Tr
 | Администратор | `POST /api/place-suggestions/{id}/reject` | Отклоняет заявку без публикации |
 
 Для закрытых запросов передавайте `Authorization: Bearer <токен>`. В Swagger можно добавить токен через **Authorize**. Запросы для ручной проверки есть в [TravelManagement.http](TravelManagement.http).
+
+## Сервис поездок
+
+`TripService/TripService.csproj` запускается отдельно на порту 5074. Укажите строку подключения к выделенной базе MySQL, например `travel_trips`. Не используйте базу справочника или авторизации.
+
+```powershell
+dotnet user-secrets set 'ConnectionStrings:TripConnection' (Read-Host 'Строка подключения к базе поездок') --project TripService/TripService.csproj
+dotnet ef database update --project TripService/TripService.csproj --startup-project TripService/TripService.csproj -- --environment Development
+dotnet run --project TripService/TripService.csproj --launch-profile http
+```
+
+Для расчёта должны быть запущены справочник и авторизация. Их адреса задаются через `Services:Catalog` и `Services:Auth`. По умолчанию это `http://localhost:5119` и `http://localhost:5051`. Поездки хранятся в таблицах `Trips` и `TripStop`. Сервис сохраняет названия и цены вместе с маршрутом, поэтому история читается после изменений в справочнике.
+
+Путешественник проверяет цену через `POST /api/trips/quote`, сохраняет маршрут через `POST /api/trips` и читает свою историю через `GET /api/trips` и `GET /api/trips/{id}`. Сохранение пересчитывает цену по текущим тарифам. В ПЗ числовые коэффициенты не заданы. В этой версии с июня по август дневная цена выше на 20%, а для остановки от семи дней применяется скидка 10%. Примеры запросов находятся в [TripService.http](TripService/TripService.http).

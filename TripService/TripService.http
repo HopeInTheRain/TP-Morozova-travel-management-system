@@ -1,0 +1,44 @@
+@base = http://localhost:5074
+@travelerToken = replace-with-traveler-token
+@countryId = 1
+@placeId = 1
+@tripId = 1
+
+### Проверка подключения к MySQL
+GET {{base}}/health/ready
+
+### Предварительный расчёт
+POST {{base}}/api/trips/quote
+Authorization: Bearer {{travelerToken}}
+Content-Type: application/json
+
+{
+  "startDate": "2027-07-01",
+  "endDate": "2027-07-03",
+  "plannedBudget": 5000,
+  "stops": [
+    { "countryId": {{countryId}}, "placeId": {{placeId}}, "arrivalDate": "2027-07-01", "days": 3 }
+  ]
+}
+
+### Сохранение маршрута
+POST {{base}}/api/trips
+Authorization: Bearer {{travelerToken}}
+Content-Type: application/json
+
+{
+  "startDate": "2027-07-01",
+  "endDate": "2027-07-03",
+  "plannedBudget": 5000,
+  "stops": [
+    { "countryId": {{countryId}}, "placeId": {{placeId}}, "arrivalDate": "2027-07-01", "days": 3 }
+  ]
+}
+
+### Мои поездки
+GET {{base}}/api/trips
+Authorization: Bearer {{travelerToken}}
+
+### Поездка по ID
+GET {{base}}/api/trips/{{tripId}}
+Authorization: Bearer {{travelerToken}}

@@ -1,0 +1,71 @@
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using TripService.Data;
+
+namespace TripService.Routes;
+
+public static class TripEndpoints
+{
+    public static void MapTripEndpoints(this WebApplication app)
+    {
+        var trips = app.MapGroup("/api/trips").RequireAuthorization(policy => policy.RequireRole("Traveler"));
+        trips.MapPost("/quote", Quote);
+        trips.MapPost("", Create);
+        trips.MapGet("", History);
+        trips.MapGet("/{id:int}", Find);
+    }
+
+    private static async Task<IResult> Quote(TripInput input, RoutePricing pricing, CancellationToken cancellationToken)
+    {
+        var result = await pricing.Calculate(input, cancellationToken);
+        return result.Trip is null ? Failure(result) : Results.Ok(new
+        {
+            result.Trip.TotalCost, result.Trip.PlannedBudget, Stops = result.Trip.Stops.Select(StopView)
+        });
+    }
+
+    private static async Task<IResult> Create(TripInput input, ClaimsPrincipal user, RoutePricing pricing,
+        TripDbContext db, CancellationToken cancellationToken)
+    {
+        var result = await pricing.Calculate(input, cancellationToken);
+        if (result.Trip is not { } trip) return Failure(result);
+        trip.TravelerId = TravelerId(user);
+        db.Trips.Add(trip);
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.Created($"/api/trips/{trip.Id}", TripView(trip));
+    }
+
+    private static async Task<IResult> History(ClaimsPrincipal user, TripDbContext db, CancellationToken cancellationToken)
+    {
+        var trips = await OwnedTrips(user, db).OrderByDescending(trip => trip.StartDate)
+            .ThenByDescending(trip => trip.Id).ToListAsync(cancellationToken);
+        return Results.Ok(trips.Select(TripView));
+    }
+
+    private static async Task<IResult> Find(int id, ClaimsPrincipal user, TripDbContext db, CancellationToken cancellationToken)
+    {
+        var trip = await OwnedTrips(user, db).SingleOrDefaultAsync(trip => trip.Id == id, cancellationToken);
+        return trip is null ? Results.NotFound() : Results.Ok(TripView(trip));
+    }
+
+    private static IQueryable<Trip> OwnedTrips(ClaimsPrincipal user, TripDbContext db) =>
+        db.Trips.AsNoTracking().Where(trip => trip.TravelerId == TravelerId(user)).Include(trip => trip.Stops);
+
+    private static int TravelerId(ClaimsPrincipal user) => int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!,
+        System.Globalization.CultureInfo.InvariantCulture);
+
+    private static IResult Failure(PricingResult result) =>
+        Results.Problem(statusCode: result.Status, detail: result.Error);
+
+    private static object TripView(Trip trip) => new
+    {
+        trip.Id, trip.StartDate, trip.EndDate, trip.PlannedBudget, trip.TotalCost,
+        Stops = trip.Stops.OrderBy(stop => stop.Order).Select(StopView)
+    };
+
+    private static object StopView(TripStop stop) => new
+    {
+        stop.Order, stop.CountryId, stop.CountryName, stop.PlaceId, stop.PlaceName,
+        stop.ArrivalDate, stop.Days, stop.DailyBaseCost, stop.Cost
+    };
+}

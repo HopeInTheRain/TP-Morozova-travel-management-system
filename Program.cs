@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using TravelManagement.Data;
@@ -25,18 +24,7 @@ namespace TravelManagement
                 });
                 options.OperationFilter<ProtectedCatalogOperation>();
             });
-            builder.Services.AddHttpClient(AuthServiceAuthentication.SchemeName, client =>
-            {
-                client.BaseAddress = new Uri((builder.Configuration["Services:Auth"] ?? "http://localhost:5051").TrimEnd('/') + "/");
-                client.Timeout = TimeSpan.FromSeconds(5);
-            }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-            {
-                AllowAutoRedirect = false,
-                UseCookies = false
-            });
-            builder.Services.AddAuthentication(AuthServiceAuthentication.SchemeName)
-                .AddScheme<AuthenticationSchemeOptions, AuthServiceAuthentication>(AuthServiceAuthentication.SchemeName, null);
-            builder.Services.AddAuthorization();
+            builder.AddRemoteAuthentication();
 
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
             if (string.IsNullOrWhiteSpace(connectionString))

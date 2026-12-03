@@ -1,6 +1,8 @@
 import { renderExpenses } from './trip-expenses.js';
 import { renderJournal } from './trip-journal.js';
 
+import { createCatalogWorkspace } from './catalog-workspace.js';
+
 const get = id => document.getElementById(id);
 const state = { token: sessionStorage.getItem('travelToken'), user: null, countries: [], places: [] };
 const money = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' });
@@ -105,6 +107,7 @@ function setSession(user, token) {
   get('open-auth').hidden = Boolean(user);
   get('sign-out').hidden = !user;
   document.querySelectorAll('[data-traveler]').forEach(node => { node.hidden = user?.role !== 'Traveler'; });
+  document.querySelectorAll('[data-admin]').forEach(node => { node.hidden = user?.role !== 'Administrator'; });
 }
 
 const authForm = get('auth-form');
@@ -161,6 +164,7 @@ get('sign-out').addEventListener('click', () => run(async () => {
   resetPlanner();
   get('trip-list').replaceChildren();
   clearDetail();
+  catalogWorkspace.clear();
   await show('catalog');
   notice('Вы вышли из аккаунта.');
 }));
@@ -170,6 +174,8 @@ const formattedDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', ti
 const displayDate = date => formattedDate.format(new Date(date + 'T00:00:00Z'));
 let currentQuote = null;
 let sessionGeneration = 0;
+
+const catalogWorkspace = createCatalogWorkspace({ get, api, el, field, money });
 
 async function show(page) {
   for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.id !== page;
@@ -184,6 +190,8 @@ async function show(page) {
     addStop();
   }
   if (page === 'history') await loadHistory();
+  if (page === 'suggestions' && state.user?.role === 'Traveler') await catalogWorkspace.openSuggestions();
+  if (page === 'admin' && state.user?.role === 'Administrator') await catalogWorkspace.openAdmin();
 }
 
 function clearQuote() {

@@ -34,3 +34,23 @@ try {
 ```
 
 Обычная регистрация создаёт путешественника. Вход выдаёт токен на восемь часов. Проверка сеанса по `GET /api/auth/session` возвращает ID, логин и роль действующего пользователя. Выход отзывает токен. Примеры запросов находятся в [AuthService.http](AuthService/AuthService.http).
+
+## Права доступа и предложения мест
+
+Чтение стран и мест открыто всем. Для добавления, изменения или удаления записи каталога нужен токен администратора. Справочник проверяет токен и роль по HTTP в AuthService. Адрес AuthService задаётся через `Services:Auth` и по умолчанию равен `http://localhost:5051`.
+
+Перед использованием предложений примените миграцию к базе справочника. Она добавляет таблицу `PlaceSuggestions`.
+
+```powershell
+dotnet ef database update --project TravelManagement.csproj --startup-project TravelManagement.csproj -- --environment Development
+```
+
+| Кто | Запрос | Результат |
+|---|---|---|
+| Путешественник | `POST /api/place-suggestions` | Предлагает место в существующей стране |
+| Путешественник | `GET /api/place-suggestions/mine` | Видит свои заявки и их статусы |
+| Администратор | `GET /api/place-suggestions/pending` | Видит заявки, ожидающие решения |
+| Администратор | `POST /api/place-suggestions/{id}/approve` | Одобряет заявку и публикует место в общей транзакции MySQL |
+| Администратор | `POST /api/place-suggestions/{id}/reject` | Отклоняет заявку без публикации |
+
+Для закрытых запросов передавайте `Authorization: Bearer <токен>`. В Swagger можно добавить токен через **Authorize**. Запросы для ручной проверки есть в [TravelManagement.http](TravelManagement.http).

@@ -22,13 +22,19 @@ public sealed class RoutePricing(HttpClient catalog)
             return Invalid("Добавьте от 1 до 30 остановок.");
 
         int nextDay = input.StartDate.DayNumber;
-        foreach (var stop in stops)
+        for (int index = 0; index < stops.Length; index++)
         {
+            var stop = stops[index];
+            var number = index + 1;
             if (stop is null || stop.CountryId <= 0 ||
-                (!(stop.PlaceId is > 0 && stop.SuggestionId is null) && !(stop.PlaceId is null && stop.SuggestionId is > 0)) ||
-                stop.Days is < 1 or > 366 || stop.ArrivalDate.DayNumber < nextDay ||
-                stop.ArrivalDate.DayNumber + stop.Days - 1 > input.EndDate.DayNumber)
-                return Invalid("Проверьте страны, места, порядок и длительность остановок. Даты остановок не должны пересекаться.");
+                (!(stop.PlaceId is > 0 && stop.SuggestionId is null) && !(stop.PlaceId is null && stop.SuggestionId is > 0)))
+                return Invalid($"Остановка {number}: выберите страну и одно место.");
+            if (stop.Days is < 1 or > 366)
+                return Invalid($"Остановка {number}: укажите количество дней от 1 до 366.");
+            if (stop.ArrivalDate < input.StartDate || stop.ArrivalDate.DayNumber + stop.Days - 1 > input.EndDate.DayNumber)
+                return Invalid($"Остановка {number}: дата прибытия и все дни остановки должны попадать в даты поездки.");
+            if (stop.ArrivalDate.DayNumber < nextDay)
+                return Invalid($"Остановка {number}: дата прибытия пересекается с предыдущей остановкой.");
             nextDay = stop.ArrivalDate.DayNumber + stop.Days;
         }
 
@@ -52,7 +58,9 @@ public sealed class RoutePricing(HttpClient catalog)
                     if (stop.SuggestionId.HasValue) request.Headers.Authorization = authorization;
                     using var response = await catalog.SendAsync(request, cancellationToken);
                     if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
-                        return Invalid("Место не найдено или недоступно для этого маршрута.");
+                        return Invalid(stop.SuggestionId.HasValue
+                            ? "Личное место недоступно. Проверьте, что вошли под аккаунтом автора и страна места есть в справочнике."
+                            : "Место не найдено в справочнике.");
                     if (response.StatusCode == HttpStatusCode.Unauthorized)
                         return new PricingResult(null, 401, "Войдите заново.");
                     if (!response.IsSuccessStatusCode) return CatalogUnavailable();

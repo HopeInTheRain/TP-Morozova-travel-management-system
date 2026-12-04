@@ -1,5 +1,5 @@
 import { retryGet } from './retry-get.mjs';
-import { renderExpenses } from './trip-expenses.js';
+import { renderExpenses } from './trip-expenses.js?v=expense-currency';
 import { renderJournal } from './trip-journal.js';
 
 import { createCatalogWorkspace } from './catalog-workspace.js';

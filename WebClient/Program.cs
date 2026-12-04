@@ -21,7 +21,10 @@ void AddBackend(string name, string fallback)
 
 var app = builder.Build();
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache"
+});
 app.MapGet("/health/live", () => Results.Ok(new { service = "web", status = "live" }));
 app.MapMethods("/api/{resource}/{**tail}", ["GET", "POST", "PUT", "DELETE"], Forward);
 app.Run();

@@ -167,6 +167,10 @@ namespace TripService.Migrations
                     b.Property<DateOnly>("ExpenseDate")
                         .HasColumnType("date");
 
+                    b.Property<decimal?>("RubRate")
+                        .HasPrecision(18, 10)
+                        .HasColumnType("decimal(18,10)");
+
                     b.Property<int>("TripId")
                         .HasColumnType("int");
 

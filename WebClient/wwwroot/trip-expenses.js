@@ -1,5 +1,15 @@
 import { journalToday, recordInput, recordPanel } from './trip-record-ui.js';
 
+const expenseCurrencies = [
+  ['RUB', 'Российский рубль'], ['EUR', 'Евро'], ['USD', 'Доллар США'],
+  ['GBP', 'Фунт стерлингов'], ['CNY', 'Китайский юань'], ['JPY', 'Японская иена'],
+  ['TRY', 'Турецкая лира'], ['AED', 'Дирхам ОАЭ'], ['THB', 'Таиландский бат'],
+  ['VND', 'Вьетнамский донг'], ['IDR', 'Индонезийская рупия'], ['INR', 'Индийская рупия'],
+  ['EGP', 'Египетский фунт'], ['KRW', 'Южнокорейская вона'], ['CHF', 'Швейцарский франк'],
+  ['BYN', 'Белорусский рубль'], ['KZT', 'Казахстанский тенге'], ['AMD', 'Армянский драм'],
+  ['GEL', 'Грузинский лари'], ['UZS', 'Узбекский сум']
+];
+
 export async function renderExpenses(target, trip, { api, el, field, money, displayDate }) {
   const panel = recordPanel(target, 'Расходы и бюджет', el);
   const path = 'trips/' + trip.id + '/expenses';
@@ -11,14 +21,16 @@ export async function renderExpenses(target, trip, { api, el, field, money, disp
   function draw(budget, categories, editing = null) {
     const summary = el('div', undefined, 'record-summary');
     summary.append(el('span', 'План ' + money.format(budget.plannedBudget)),
-      el('strong', 'Остаток ' + money.format(budget.remainingRub)));
-    for (const [currency, amount] of Object.entries(budget.totalsByCurrency))
-      summary.append(el('span', 'Расходы ' + formatMoney(amount, currency)));
+      el('span', (budget.unconvertedCount ? 'Расходы по известным курсам ' : 'Всего расходов ') + money.format(budget.spentRub)),
+      el('strong', budget.remainingRub == null ? 'Остаток пока не рассчитан' : 'Остаток ' + money.format(budget.remainingRub)));
     const list = el('ul', undefined, 'record-list');
     for (const expense of budget.expenses) {
       const row = el('li');
       const category = categories.find(item => item.id === expense.categoryId)?.name;
-      const text = [displayDate(expense.expenseDate), category, formatMoney(expense.amount, expense.currency), expense.comment];
+      const original = formatMoney(expense.amount, expense.currency);
+      const amountLabel = expense.currency === 'RUB' ? original : original +
+        (expense.amountRub == null ? ' (курс недоступен)' : ' ≈ ' + money.format(expense.amountRub));
+      const text = [displayDate(expense.expenseDate), category, amountLabel, expense.comment];
       row.append(el('span', text.filter(Boolean).join(' · ')),
         panel.button('Изменить расход', () => {
           draw(budget, categories, expense);
@@ -51,10 +63,13 @@ export async function renderExpenses(target, trip, { api, el, field, money, disp
     amount.min = '0.01';
     amount.max = '1000000000';
     amount.step = '0.01';
-    const currency = recordInput(el, 'currency', 'text', editing?.currency || 'RUB');
+    const currency = el('select');
+    currency.name = 'currency';
     currency.required = true;
-    currency.maxLength = 3;
-    currency.pattern = '[A-Za-z]{3}';
+    currency.append(...expenseCurrencies.map(([code, name]) => new Option(code + ' — ' + name, code)));
+    if (editing && !expenseCurrencies.some(([code]) => code === editing.currency))
+      currency.append(new Option(editing.currency, editing.currency));
+    currency.value = editing?.currency ?? 'RUB';
     const date = recordInput(el, 'expenseDate', 'date', editing?.expenseDate ?? trip.startDate);
     date.required = true;
     date.min = trip.startDate;

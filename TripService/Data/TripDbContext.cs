@@ -28,6 +28,7 @@ public sealed class TripDbContext(DbContextOptions<TripDbContext> options) : DbC
         var expenses = model.Entity<TripExpense>();
         expenses.HasIndex(expense => new { expense.TripId, expense.ExpenseDate, expense.Id });
         expenses.Property(expense => expense.Amount).HasPrecision(12, 2);
+        expenses.Property(expense => expense.RubRate).HasPrecision(18, 10);
         expenses.Property(expense => expense.Currency).HasMaxLength(3).IsFixedLength();
         expenses.Property(expense => expense.Comment).HasMaxLength(1000);
         expenses.HasOne<Trip>().WithMany().HasForeignKey(expense => expense.TripId).OnDelete(DeleteBehavior.Cascade);

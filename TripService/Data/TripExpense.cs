@@ -6,6 +6,7 @@ public sealed class TripExpense
     public int TripId { get; set; }
     public int CategoryId { get; set; }
     public decimal Amount { get; set; }
+    public decimal? RubRate { get; set; }
     public string Currency { get; set; } = "";
     public DateOnly ExpenseDate { get; set; }
     public string? Comment { get; set; }

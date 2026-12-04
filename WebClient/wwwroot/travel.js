@@ -1,6 +1,6 @@
 import { retryGet } from './retry-get.mjs';
 import { renderExpenses } from './trip-expenses.js';
-import { renderJournal } from './trip-journal.js?v=document-preview';
+import { renderJournal } from './trip-journal.js';
 
 import { createCatalogWorkspace } from './catalog-workspace.js';
 

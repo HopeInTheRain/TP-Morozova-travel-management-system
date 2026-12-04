@@ -20,22 +20,22 @@ public static class ExpenseEndpoints
         Results.Ok(await db.ExpenseCategories.AsNoTracking().OrderBy(item => item.Id).ToListAsync(cancellationToken));
 
     private static async Task<IResult> GetExpenses(int tripId, ClaimsPrincipal user, TripDbContext db,
-        CancellationToken cancellationToken)
+        CbrRates rates, CancellationToken cancellationToken)
     {
         var trip = await FindTrip(tripId, user, db, cancellationToken);
-        return trip is null ? Results.NotFound() : Results.Ok(await ReadBudget(trip, db, cancellationToken));
+        return trip is null ? Results.NotFound() : Results.Ok(await ReadBudget(trip, db, rates, cancellationToken));
     }
 
     private static Task<IResult> Create(int tripId, ExpenseInput input, ClaimsPrincipal user,
-        TripDbContext db, CancellationToken cancellationToken) =>
-        Save(tripId, null, input, user, db, cancellationToken);
+        TripDbContext db, CbrRates rates, CancellationToken cancellationToken) =>
+        Save(tripId, null, input, user, db, rates, cancellationToken);
 
     private static Task<IResult> Update(int tripId, int expenseId, ExpenseInput input, ClaimsPrincipal user,
-        TripDbContext db, CancellationToken cancellationToken) =>
-        Save(tripId, expenseId, input, user, db, cancellationToken);
+        TripDbContext db, CbrRates rates, CancellationToken cancellationToken) =>
+        Save(tripId, expenseId, input, user, db, rates, cancellationToken);
 
     private static async Task<IResult> Save(int tripId, int? expenseId, ExpenseInput input, ClaimsPrincipal user,
-        TripDbContext db, CancellationToken cancellationToken)
+        TripDbContext db, CbrRates rates, CancellationToken cancellationToken)
     {
         var trip = await FindTrip(tripId, user, db, cancellationToken);
         if (trip is null) return Results.NotFound();
@@ -57,6 +57,20 @@ public static class ExpenseEndpoints
             : new TripExpense { TripId = tripId };
         if (expense is null) return Results.NotFound();
 
+        if (currency == "RUB")
+        {
+            expense.RubRate = 1;
+        }
+        else if (expense.Currency != currency || expense.ExpenseDate != input.ExpenseDate || expense.RubRate is null)
+        {
+            var daily = await rates.Find(input.ExpenseDate, cancellationToken);
+            if (daily is null)
+                return Results.Problem(statusCode: 503, detail: "Курс валют на дату расхода сейчас недоступен.");
+            if (!daily.RubPerUnit.TryGetValue(currency, out var rate))
+                return Invalid("Для выбранной валюты нет курса на дату расхода.");
+            expense.RubRate = rate;
+        }
+
         expense.CategoryId = input.CategoryId;
         expense.Amount = input.Amount;
         expense.Currency = currency;
@@ -66,36 +80,64 @@ public static class ExpenseEndpoints
         try { await db.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateConcurrencyException) { return Results.NotFound(); }
 
-        var budget = await ReadBudget(trip, db, cancellationToken);
+        var budget = await ReadBudget(trip, db, rates, cancellationToken);
         return expenseId is null
             ? Results.Json(new { ExpenseId = expense.Id, Budget = budget }, statusCode: StatusCodes.Status201Created)
             : Results.Ok(budget);
     }
 
     private static async Task<IResult> Delete(int tripId, int expenseId, ClaimsPrincipal user, TripDbContext db,
-        CancellationToken cancellationToken)
+        CbrRates rates, CancellationToken cancellationToken)
     {
         var trip = await FindTrip(tripId, user, db, cancellationToken);
         if (trip is null) return Results.NotFound();
         int removed = await db.Expenses.Where(item => item.TripId == tripId && item.Id == expenseId)
             .ExecuteDeleteAsync(cancellationToken);
-        return removed == 0 ? Results.NotFound() : Results.Ok(await ReadBudget(trip, db, cancellationToken));
+        return removed == 0 ? Results.NotFound() : Results.Ok(await ReadBudget(trip, db, rates, cancellationToken));
     }
 
     private static Task<Trip?> FindTrip(int tripId, ClaimsPrincipal user, TripDbContext db, CancellationToken cancellationToken) =>
         TripEndpoints.OwnedTrips(user, db).SingleOrDefaultAsync(trip => trip.Id == tripId, cancellationToken);
 
-    private static async Task<BudgetView> ReadBudget(Trip trip, TripDbContext db, CancellationToken cancellationToken)
+    private static async Task<BudgetView> ReadBudget(Trip trip, TripDbContext db, CbrRates rates, CancellationToken cancellationToken)
     {
         var expenses = await db.Expenses.AsNoTracking().Where(item => item.TripId == trip.Id)
             .OrderByDescending(item => item.ExpenseDate).ThenByDescending(item => item.Id).ToListAsync(cancellationToken);
         var totals = expenses.GroupBy(item => item.Currency).ToDictionary(group => group.Key, group => group.Sum(item => item.Amount));
-        return new BudgetView(trip.PlannedBudget, trip.PlannedBudget - totals.GetValueOrDefault("RUB"), totals, expenses);
+        var historicalRates = new Dictionary<DateOnly, CbrRates.DailyRates?>();
+        var entries = new List<ExpenseView>(expenses.Count);
+        foreach (var expense in expenses)
+        {
+            decimal? rate = expense.Currency == "RUB" ? 1m : expense.RubRate;
+            if (rate is null)
+            {
+                if (!historicalRates.TryGetValue(expense.ExpenseDate, out var daily))
+                {
+                    daily = await rates.Find(expense.ExpenseDate, cancellationToken);
+                    historicalRates.Add(expense.ExpenseDate, daily);
+                }
+                if (daily is not null && daily.RubPerUnit.TryGetValue(expense.Currency, out var historicalRate))
+                    rate = historicalRate;
+            }
+
+            var amountRub = rate is decimal rubPerUnit
+                ? decimal.Round(expense.Amount * rubPerUnit, 2, MidpointRounding.AwayFromZero)
+                : (decimal?)null;
+            entries.Add(new ExpenseView(expense.Id, expense.TripId, expense.CategoryId, expense.Amount, expense.Currency,
+                expense.ExpenseDate, expense.Comment, amountRub));
+        }
+
+        var spentRub = entries.Sum(item => item.AmountRub ?? 0);
+        var unconvertedCount = entries.Count(item => item.AmountRub is null);
+        return new BudgetView(trip.PlannedBudget, unconvertedCount == 0 ? trip.PlannedBudget - spentRub : null,
+            spentRub, unconvertedCount, totals, entries);
     }
 
     private static IResult Invalid(string detail) => Results.Problem(statusCode: 400, detail: detail);
 
     private sealed record ExpenseInput(int CategoryId, decimal Amount, string? Currency, DateOnly ExpenseDate, string? Comment);
-    private sealed record BudgetView(decimal PlannedBudget, decimal RemainingRub, Dictionary<string, decimal> TotalsByCurrency,
-        IReadOnlyList<TripExpense> Expenses);
+    private sealed record ExpenseView(int Id, int TripId, int CategoryId, decimal Amount, string Currency,
+        DateOnly ExpenseDate, string? Comment, decimal? AmountRub);
+    private sealed record BudgetView(decimal PlannedBudget, decimal? RemainingRub, decimal SpentRub, int UnconvertedCount,
+        Dictionary<string, decimal> TotalsByCurrency, IReadOnlyList<ExpenseView> Expenses);
 }

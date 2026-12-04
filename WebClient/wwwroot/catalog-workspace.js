@@ -66,9 +66,9 @@ export function createCatalogWorkspace({ get, api, el, field, money, choosePlace
 
   async function openAdmin() {
     admin.replaceChildren();
+    renderDirectionReport(admin, { api, el, field });
     const moderation = recordPanel(admin, 'Заявки на новые места', el);
     const catalog = recordPanel(admin, 'Страны и места', el);
-    renderDirectionReport(admin, { api, el, field });
     const editor = el('div', undefined, 'panel');
     const list = el('div', undefined, 'stack');
     catalog.body.append(editor, list);

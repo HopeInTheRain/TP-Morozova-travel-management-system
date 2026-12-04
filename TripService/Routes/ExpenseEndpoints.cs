@@ -120,16 +120,14 @@ public static class ExpenseEndpoints
                     rate = historicalRate;
             }
 
-            var amountRub = rate is decimal rubPerUnit
-                ? decimal.Round(expense.Amount * rubPerUnit, 2, MidpointRounding.AwayFromZero)
-                : (decimal?)null;
+            var amountRub = ExpenseBudget.ConvertToRubles(expense.Amount, rate);
             entries.Add(new ExpenseView(expense.Id, expense.TripId, expense.CategoryId, expense.Amount, expense.Currency,
                 expense.ExpenseDate, expense.Comment, amountRub));
         }
 
-        var spentRub = entries.Sum(item => item.AmountRub ?? 0);
-        var unconvertedCount = entries.Count(item => item.AmountRub is null);
-        return new BudgetView(trip.PlannedBudget, unconvertedCount == 0 ? trip.PlannedBudget - spentRub : null,
+        var (spentRub, unconvertedCount, remainingRub) =
+            ExpenseBudget.Summarize(trip.PlannedBudget, entries.Select(item => item.AmountRub));
+        return new BudgetView(trip.PlannedBudget, remainingRub,
             spentRub, unconvertedCount, totals, entries);
     }
 

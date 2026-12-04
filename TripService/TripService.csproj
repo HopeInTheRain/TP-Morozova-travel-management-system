@@ -6,7 +6,9 @@
     <UserSecretsId>travel-management-trips-e66e35b1-da40-424a-9fd8-012cb6e9a23c</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="TripService.Tests" />
     <Compile Include="../Security/AuthServiceAuthentication.cs" Link="Security/AuthServiceAuthentication.cs" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.22" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.22" PrivateAssets="all" />
     <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="8.0.3" />
   </ItemGroup>

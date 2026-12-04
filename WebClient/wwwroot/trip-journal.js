@@ -1,6 +1,7 @@
 import { journalToday, recordInput, recordPanel, saveDownload } from './trip-record-ui.js';
 
 const fileLimit = 5 * 1024 * 1024;
+const photoFileName = /\.(?:jpe?g|png|gif|webp)$/i;
 
 export function renderJournal(target, trip, { api, el, field }) {
   const documents = recordPanel(target, 'Документы', el);
@@ -17,7 +18,10 @@ export function renderJournal(target, trip, { api, el, field }) {
     for (const item of items) {
       const path = documentPath + '/' + item.id;
       const row = el('li');
-      row.append(el('span', item.title + ' · ' + item.documentType),
+      row.append(el('span', item.title + ' · ' + item.documentType));
+      if (photoFileName.test(item.fileName))
+        row.append(documents.button('Просмотреть фото', () => previewDocument(path + '/download', item.title)));
+      row.append(
         documents.button('Скачать документ', () => download(path + '/download', item.fileName)),
         documents.button('Удалить документ', () => remove(documents, path, loadDocuments, 'Удалить документ?')));
       list.append(row);
@@ -42,6 +46,33 @@ export function renderJournal(target, trip, { api, el, field }) {
     });
     form.append(fields, actions(submit));
     documents.body.replaceChildren(items.length ? list : el('p', 'Документов пока нет.'), form);
+  }
+
+  async function previewDocument(path, title) {
+    const blob = await api(path, { download: true });
+    const type = await photoType(blob);
+    if (!type) throw new Error('Не удалось открыть этот файл как фотографию.');
+
+    const url = URL.createObjectURL(blob.slice(0, blob.size, type));
+    const image = el('img');
+    image.alt = title;
+    image.src = url;
+    try {
+      await image.decode();
+    } catch {
+      throw new Error('Не удалось открыть фотографию.');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+
+    if (!target.isConnected) return;
+    const dialog = el('dialog', undefined, 'document-preview');
+    dialog.setAttribute('aria-label', 'Просмотр фотографии');
+    const close = documents.button('Закрыть', () => dialog.close());
+    dialog.append(el('h3', title), image, close);
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    target.append(dialog);
+    dialog.showModal();
   }
 
   async function loadImpressions() {
@@ -129,4 +160,15 @@ export function renderJournal(target, trip, { api, el, field }) {
 
 function validateFile(file) {
   if (!file?.size || file.size > fileLimit) throw new Error('Выбери непустой файл размером до 5 МБ.');
+}
+
+async function photoType(blob) {
+  const header = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  const matches = signature => signature.every((byte, index) => byte === header[index]);
+  if (matches([255, 216, 255])) return 'image/jpeg';
+  if (matches([137, 80, 78, 71, 13, 10, 26, 10])) return 'image/png';
+  const tag = new TextDecoder().decode(header);
+  if (tag.startsWith('GIF87a') || tag.startsWith('GIF89a')) return 'image/gif';
+  if (tag.startsWith('RIFF') && tag.slice(8, 12) === 'WEBP') return 'image/webp';
+  return null;
 }

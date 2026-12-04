@@ -1,0 +1,62 @@
+@web = http://localhost:5024
+@catalog = http://localhost:5119
+@auth = http://localhost:5051
+@trips = http://localhost:5074
+@login = replace-with-traveler-login
+@password = replace-with-traveler-password
+@travelerToken = replace-with-token-from-login-response
+@placeId = 1
+@countryId = 1
+@tripId = 1
+
+### 1. Проверка готовности трёх сервисов. Ожидается 200 OK
+GET {{catalog}}/health/ready
+
+###
+GET {{auth}}/health/ready
+
+###
+GET {{trips}}/health/ready
+
+### 2. Публичный каталог. Выберите место из ответа и укажите его placeId и countryId выше
+GET {{web}}/api/PlacesApi
+Accept: application/json
+
+### 3. Вход путешественника. Используйте демонстрационную учётную запись
+### Перенесите поле token из ответа в travelerToken в своей локальной копии файла
+POST {{web}}/api/auth/login
+Content-Type: application/json
+
+{
+  "login": "{{login}}",
+  "password": "{{password}}"
+}
+
+### 4. Сеанс. Ожидается 200 OK и роль Traveler
+GET {{web}}/api/auth/session
+Authorization: Bearer {{travelerToken}}
+
+### 5. Предварительный расчёт. Ожидается 200 OK, маршрут не сохраняется
+POST {{web}}/api/trips/quote
+Authorization: Bearer {{travelerToken}}
+Content-Type: application/json
+
+{
+  "startDate": "2027-07-01",
+  "endDate": "2027-07-07",
+  "plannedBudget": 10000,
+  "stops": [
+    { "countryId": {{countryId}}, "placeId": {{placeId}}, "arrivalDate": "2027-07-01", "days": 7 }
+  ]
+}
+
+### 6. Без токена запрос истории возвращает 401 Unauthorized
+GET {{web}}/api/trips
+
+### 7. История текущего путешественника. Выберите id поездки из ответа
+GET {{web}}/api/trips
+Authorization: Bearer {{travelerToken}}
+
+### 8. Бюджет поездки. Укажите id своей поездки в tripId
+GET {{web}}/api/trips/{{tripId}}/expenses
+Authorization: Bearer {{travelerToken}}
